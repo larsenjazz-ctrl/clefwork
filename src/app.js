@@ -3338,6 +3338,7 @@
     if (errors.length) host.append(h('section', { class: 'card notice is-bad' }, h('h3', null, errors.length === 1 ? 'One line needs attention' : `${errors.length} lines need attention`), h('ul', null, errors)));
     if (!reports.length) return;
     if (reports.length > 1) host.append(classSummary(reports, host));
+    host.append(exportCard(reports));
     g.sel = Math.min(g.sel, reports.length - 1);
     // Block chords open with the student's answers showing: that's where the marks are.
     const sel = reports[g.sel];
@@ -3506,6 +3507,252 @@
         h('thead', null, h('tr', null, h('th', null, 'Student'), h('th', { class: 'num' }, sung ? 'Recorded' : 'Score'), sung ? null : h('th', { class: 'num' }, '%'), h('th', { class: 'num' }, 'Time'), h('th', null, 'Submitted'), h('th', null, 'Check'))),
         tbody)),
       h('p', { class: 'fine' }, 'Select a name to see that student’s full report below.'));
+  }
+  // ---------- graded results as PDFs for students ----------
+  // Measure with the same fonts the PDF uses, so lines wrap where they will print.
+  function pdfMeasurer() {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const FACE = { F1: '"Times New Roman", Times, serif', F2: 'bold "Times New Roman", Times, serif',
+      F3: 'italic "Times New Roman", Times, serif', F4: 'Helvetica, Arial, sans-serif', F5: 'bold Helvetica, Arial, sans-serif' };
+    return (str, size, font) => {
+      ctx.font = `${size}px ${FACE[font] || FACE.F1}`.replace(/^(\d)/, '$1').replace(/^(.*?)px (bold|italic) /, '$2 $1px ');
+      return ctx.measureText(str).width;
+    };
+  }
+  const reportTitle = (r) => (r.quiz && r.quiz.cfg.title) || `Quiz #${r.quizId.toString(16).toUpperCase().padStart(4, '0')}`;
+  // A colour as the page paints it ("rgb(191, 49, 57)", with any transparency laid over white).
+  function rgbOnWhite(value, alpha) {
+    const m = String(value || '').match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+    const a = (p[3] == null ? 1 : p[3]) * alpha;
+    if (a <= 0.01) return null;
+    return [0, 1, 2].map((i) => 1 - a * (1 - p[i] / 255));
+  }
+  // How the page paints an SVG shape, for the PDF: its colours, so right and wrong stay green and red.
+  function pagePaint(el) {
+    const cs = getComputedStyle(el);
+    let op = 1;
+    for (let n = el; n && n.tagName && n.tagName.toLowerCase() !== 'svg'; n = n.parentElement) op *= +getComputedStyle(n).opacity || 0;
+    return {
+      fill: rgbOnWhite(cs.fill, op * (+cs.fillOpacity || 0)),
+      stroke: rgbOnWhite(cs.stroke, op * (+cs.strokeOpacity || 0)),
+      strokeWidth: parseFloat(cs.strokeWidth) || 1,
+    };
+  }
+  const pageHides = (el) => { const cs = getComputedStyle(el); return cs.display === 'none' || cs.visibility === 'hidden'; };
+  // What the student typed or chose in a question card, each marked right or wrong where the card says.
+  function cardAnswers(card) {
+    const out = [];
+    const markOf = (el) => { const m = el.closest('.is-right, .is-wrong'); return m && card.contains(m) ? (m.classList.contains('is-right') ? 'right' : 'wrong') : null; };
+    const labelOf = (el) => {
+      const own = el.getAttribute('aria-label');
+      if (own) return own;
+      const byFor = el.id ? card.querySelector(`label[for="${el.id}"]`) : null;
+      if (byFor) return byFor.textContent;
+      const cell = el.closest('label, .dd-cell, .dg-box, .an-field, td');
+      const mini = cell && cell.querySelector('.mini-label, .dg-n');
+      return mini ? mini.textContent : '';
+    };
+    card.querySelectorAll('input, select, textarea, .choices').forEach((el) => {
+      // Typed answers and menus only: not the volume sliders and other controls cards carry.
+      if (el.tagName === 'INPUT' && !/^(text|search)$/.test(el.type)) return;
+      if (el.classList.contains('choices')) {
+        const picked = el.querySelector('.choice[aria-checked="true"]');
+        const keyOf = (b) => (b.querySelector('.choice-key') || {}).textContent || '';
+        const textOf = (b) => Array.from(b.children).filter((c) => !c.classList.contains('choice-key')).map((c) => c.textContent).join(' ');
+        const right = el.querySelector('.choice.is-right');
+        out.push({ label: 'Your choice', value: picked ? `${keyOf(picked)}. ${textOf(picked)}` : '', mark: picked ? markOf(picked) : 'wrong',
+          fix: right && right !== picked ? `${keyOf(right)}. ${textOf(right)}` : '' });
+        return;
+      }
+      const value = el.tagName === 'SELECT' ? (el.value === '' ? '' : (el.selectedOptions[0] || {}).textContent || '') : el.value;
+      const cell = el.closest('.dd-cell, .dg-box, .an-field, td, .pg-cell, label') || el.parentElement;
+      const fixEl = cell && cell.querySelector('.pg-fix');
+      out.push({ label: labelOf(el), value, mark: markOf(el), fix: fixEl ? fixEl.textContent : '' });
+    });
+    // A long table: list what was wrong, and how many were right.
+    if (out.length > 16) {
+      const right = out.filter((a) => a.mark === 'right').length;
+      const wrong = out.filter((a) => a.mark !== 'right');
+      return [{ label: 'Boxes right', value: `${right} of ${out.length}`, mark: null }].concat(wrong.slice(0, 16));
+    }
+    return out;
+  }
+  // The drawings in a card, as the page shows them, ready for the PDF.
+  function cardArts(card) {
+    return Array.from(card.querySelectorAll('svg')).filter((svg) => {
+      if (svg.parentElement.closest('svg') || svg.closest('button') || svg.querySelector('image, foreignObject')) return false;
+      if (pageHides(svg)) return false;
+      const b = svg.getBoundingClientRect();
+      return b.width >= 80 && b.height >= 30 && svg.getAttribute('viewBox');
+    }).map((svg) => {
+      // Cropped to what is drawn: the page keeps room around a staff for notes still to come.
+      const b = svg.getBoundingClientRect();
+      const vb = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number);
+      const k = Math.min(b.width / vb[2], b.height / vb[3]) || 1;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      svg.querySelectorAll('line, path, rect, circle, ellipse, text').forEach((el) => {
+        if (/\b(slot|nlabel|hit|halo)\b/.test(el.getAttribute('class') || '')) return;
+        for (let n = el; n !== svg; n = n.parentElement) if (pageHides(n)) return;
+        const pc = pagePaint(el);
+        if (!pc.fill && !pc.stroke) return;
+        // A pale wash behind a measure or row isn't worth keeping room for on its own.
+        const r = el.getBoundingClientRect();
+        if (!r.width && !r.height) return;
+        x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+      });
+      if (x1 > x0 && y1 > y0) {
+        const pad = 6;
+        const ux = vb[0] + (x0 - b.left - pad) / k, uy = vb[1] + (y0 - b.top - pad) / k;
+        const uw = (x1 - x0 + 2 * pad) / k, uh = (y1 - y0 + 2 * pad) / k;
+        svg.setAttribute('viewBox', `${ux} ${uy} ${uw} ${uh}`);
+        return { svg, wIn: (uw * k) / 96, hIn: (uh * k) / 96, paint: pagePaint, skip: pageHides };
+      }
+      return { svg, wIn: b.width / 96, hIn: b.height / 96, paint: pagePaint, skip: pageHides };
+    });
+  }
+  // One report → the model MQ.reportPDF lays out. `stage` is an off-screen box the cards are drawn in.
+  function reportPDFModel(r, stage) {
+    const st = r.stats || MQ.reportStats(r);
+    const sung = r.items.length > 0 && r.items.every((it) => it.type === 'sing');
+    const shares = MQ.reportQuestionPoints(r);
+    const qs = r.quiz && r.quiz.qs, cfg = r.quiz && r.quiz.cfg;
+    const pageArts = [];
+    const rows = r.items.map((it, i) => {
+      const q = qs && qs[i];
+      const { earned, max } = shares[i];
+      const status = MQ.reportItemStatus(it, earned, max);
+      const lost = Math.max(0, max - earned);
+      const p = (x) => fmtPts(x);
+      const pointsText = it.dropped ? 'Not counted' : sung ? ''
+        : `${p(earned)} of ${p(max)} point${Math.abs(max - 1) < 1e-9 ? '' : 's'}` + (lost > 0.0049 ? `  (${p(lost)} deducted)` : '');
+      // What the report says about the question: "2 wrong of 8 (1 pitch, 1 rhythm)" and the like.
+      const cellText = resultCell(it).textContent.replace(/^[✓✗◐—]\s*/, '').trim();
+      const detail = /^\d+%$/.test(cellText) ? `${cellText} credit` : /\d/.test(cellText) ? cellText : '';
+      const row = { n: i + 1, prompt: q ? (it.type === 'sing' ? `Melody ${q.sing.n + 1}` : q.text) : (typeOf(it.type) || { label: it.type }).label,
+        status, earned, max, pointsText, answers: [], arts: [], verdict: detail, key: '' };
+      if (!q || !r.answers) return row;
+      let card = null;
+      const wasFont = MQ.clefFont;
+      MQ.clefFont = false;                       // clefs as drawn shapes: the PDF has no music font
+      try {
+        const teacher = q.type === 'block' && r.teach && r.teach.set ? { marks: r.teach.marks[i] || {}, set: () => {} }
+          : q.type === 'chorale' && r.teach ? { pts: r.teach.ch[i] == null ? null : r.teach.ch[i], set: null } : null;
+        const lostNotes = MQ.answerLost(q, r.answers[i]);
+        card = questionCard(q, cfg, { response: MQ.answerFor(q, r.answers[i]), locked: true, reveal: !lostNotes, playsUsed: r.answers[i] && r.answers[i].plays, teacher });
+        const holder = h('div', { class: 'ans-card' }, card);
+        stage.append(holder);
+        pageArts.push(holder);
+        if (it.answered) row.answers = cardAnswers(card).map((a) => ({
+          label: a.label, mark: a.mark,
+          value: (a.value || '(blank)') + (a.mark === 'wrong' && a.fix ? `  ->  should be ${a.fix}` : ''),
+        }));
+        else row.answers = [{ label: 'Your answer', value: '(left blank)', mark: 'wrong' }];
+        row.arts = q.type === 'analysis' ? [] : cardArts(card);
+        const said = Array.from(card.querySelectorAll('.result:not(.is-key)')).map((el) => el.textContent.trim()).filter(Boolean).join(' ');
+        row.verdict = [detail, said].filter(Boolean).join('. ');
+        if (!said || lostNotes) { try { row.key = String(MQ.describeAnswer(q, cfg)).slice(0, 400); } catch (e) { /* no key to give */ } }
+      } catch (e) {
+        try { row.key = String(MQ.describeAnswer(q, cfg)).slice(0, 400); } catch (e2) { /* no key to give */ }
+      } finally {
+        MQ.clefFont = wasFont;
+      }
+      return row;
+    });
+    return {
+      model: {
+        name: r.name || 'Unnamed student',
+        assignment: reportTitle(r),
+        date: new Date(r.submittedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }),
+        duration: fmtDur(r.totalSec),
+        score: sung ? null : { points: st.points, n: st.n, pct: st.pct },
+        scoreText: sung ? `${st.full} of ${st.count} recorded` : '',
+        note: !r.quiz ? 'The quiz wasn’t found on this computer, so the questions and answers aren’t shown. Add the quiz code in Grade reports to include them.'
+          : !r.answers ? 'This report was made before Clefwork kept students’ answers in report codes, so only the scores are shown.'
+          : r.items.some((it) => it.type === 'chorale' && it.notes != null && !it.approved) ? 'Four-part writing marked “Suggested” is Clefwork’s mark until your teacher approves it.' : '',
+        rows,
+      },
+      cleanup: () => pageArts.forEach((el) => el.remove()),
+    };
+  }
+  // Every report as its own PDF, named for the student, the assignment and the day the report was
+  // made. Asks for a folder where the browser can (Chrome, Edge); elsewhere it downloads one zip of
+  // them all (or the PDF itself, for one report).
+  async function exportReportPDFs(reports, btn, status) {
+    const say = (t) => { status.textContent = t; };
+    // Ask where first, while the click still counts as the teacher's: the browser insists.
+    let dir = null, one = null;
+    if (reports.length > 1 && typeof window.showDirectoryPicker === 'function') {
+      try { dir = await window.showDirectoryPicker({ id: 'clefwork-results', mode: 'readwrite', startIn: 'documents' }); }
+      catch (e) {
+        if (e && e.name === 'AbortError') { say('Export cancelled.'); return; }
+        dir = null;                         // not allowed here (inside a frame, say): fall back to a zip
+      }
+    } else if (reports.length === 1 && typeof window.showSaveFilePicker === 'function') {
+      try {
+        one = await window.showSaveFilePicker({ id: 'clefwork-results', startIn: 'documents',
+          suggestedName: MQ.reportFileName(reports[0].name, reportTitle(reports[0]), reports[0].submittedAt),
+          types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] });
+      } catch (e) {
+        if (e && e.name === 'AbortError') { say('Export cancelled.'); return; }
+        one = null;                         // not allowed here: an ordinary download instead
+      }
+    }
+    btn.disabled = true;
+    const stage = h('div', { class: 'pdf-stage', 'aria-hidden': 'true' });
+    document.body.append(stage);
+    const files = [];
+    try {
+      MQ.pdfMeasurer = pdfMeasurer();
+      const names = MQ.uniqueNames(reports.map((r) => MQ.reportFileName(r.name, reportTitle(r), r.submittedAt)));
+      for (let i = 0; i < reports.length; i++) {
+        say(`Building ${reports.length > 1 ? `PDF ${i + 1} of ${reports.length}` : 'the PDF'}…`);
+        await new Promise((res) => setTimeout(res, 0));          // let the page show progress
+        const { model, cleanup } = reportPDFModel(reports[i], stage);
+        try { files.push({ name: names[i], data: MQ.reportPDF(model) }); } finally { cleanup(); }
+      }
+      if (dir) {
+        say('Saving…');
+        for (const f of files) {
+          const fh = await dir.getFileHandle(f.name, { create: true });
+          const w = await fh.createWritable();
+          await w.write(new Blob([f.data], { type: 'application/pdf' }));
+          await w.close();
+        }
+        say(`Saved ${files.length} PDFs to the folder “${dir.name}”.`);
+      } else if (one) {
+        const w = await one.createWritable();
+        await w.write(new Blob([files[0].data], { type: 'application/pdf' }));
+        await w.close();
+        say(`Saved ${one.name}.`);
+      } else if (files.length === 1) {
+        const res = await saveFile(files[0].name, new Blob([files[0].data], { type: 'application/pdf' }));
+        say(res === 'saved' ? `Saved ${files[0].name}.` : res === 'declined' ? 'Save cancelled.' : 'That download didn’t go through.');
+      } else {
+        const titles = Array.from(new Set(reports.map(reportTitle)));
+        const zipName = MQ.reportFileName('Graded results', titles.length === 1 ? titles[0] : 'Several quizzes', Date.now()).replace(/\.pdf$/, '.zip');
+        const res = await saveFile(zipName, new Blob([MQ.zipBytes(files)], { type: 'application/zip' }));
+        say(res === 'saved' ? `Saved ${files.length} PDFs in ${zipName}. Unzip it to get one PDF for each student.` : res === 'declined' ? 'Save cancelled.' : 'That download didn’t go through.');
+      }
+    } catch (e) {
+      say('Something went wrong making the PDFs: ' + (e && e.message ? e.message : e));
+    } finally {
+      stage.remove();
+      btn.disabled = false;
+    }
+  }
+  function exportCard(reports) {
+    const status = h('p', { class: 'fine', role: 'status', 'aria-live': 'polite' });
+    const many = reports.length > 1;
+    const btn = h('button', { type: 'button', class: 'btn btn-primary' }, many ? `Save ${reports.length} PDFs for students` : 'Save a PDF for the student');
+    btn.addEventListener('click', () => exportReportPDFs(reports, btn, status));
+    return h('section', { class: 'card export-pdfs' },
+      h('div', { class: 'card-head' }, h('div', null, h('div', { class: 'eyebrow' }, 'Hand back'), h('h2', { class: 'card-title' }, many ? 'Graded results as PDFs' : 'Graded result as a PDF'))),
+      h('p', { class: 'fine' }, 'A landscape PDF for each student in two columns: each question and what they answered on the left, and on the right whether it was right, the points it earned and lost, and the right answer. Each file is named for the student, the quiz and the day the report was made — “Avery Chen - Intervals - 2026-12-01.pdf”.'
+        + (many ? ' You choose the folder to save them in; browsers that can’t save to a folder (Safari, Firefox) download them together in one zip.' : '')),
+      h('div', { class: 'btn-row' }, btn), status);
   }
   // Builds sample reports for the quiz currently in the builder, so the grader has something to show.
   function exampleReports() {
@@ -7511,18 +7758,6 @@
         grp('QR code', seg('pr-qr', [{ v: 0.5, label: '½ in' }, { v: 0.75, label: '¾ in' }, { v: 1, label: '1 in' }], S.print.qr, (v) => { S.print.qr = v; qrHelp(); changed(); }), qrNote)),
       h('div', { class: 'btn-row' }, printBtn, wordBtn),
       status);
-
-    // Measure with the same fonts the PDF uses, so lines wrap where they will print.
-    function pdfMeasurer() {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const FACE = { F1: '"Times New Roman", Times, serif', F2: 'bold "Times New Roman", Times, serif',
-        F3: 'italic "Times New Roman", Times, serif', F4: 'Helvetica, Arial, sans-serif', F5: 'bold Helvetica, Arial, sans-serif' };
-      return (str, size, font) => {
-        ctx.font = `${size}px ${FACE[font] || FACE.F1}`.replace(/^(\d)/, '$1').replace(/^(.*?)px (bold|italic) /, '$2 $1px ');
-        return ctx.measureText(str).width;
-      };
-    }
 
     async function doPDF(btn) {
       if (!qs.length) { toast('There are no questions to print'); return; }

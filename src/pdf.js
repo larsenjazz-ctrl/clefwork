@@ -43,6 +43,8 @@
       // A clickable area (top-left x, y, width, height) that opens a web address.
       link(x, y, w, h, uri) { page.links.push({ x, y, w, h, uri }); return api; },
       get pageCount() { return pages.length; },
+      // Go back to an earlier page (0-based) to add to it — footers that need the page count.
+      usePage(i) { page = pages[i]; return api; },
       op(s) { page.ops.push(s); return api; },
       // ---------- graphics ----------
       save() { return api.op('q'); },
@@ -240,7 +242,13 @@
     return 0.299 * r + 0.587 * g + 0.114 * b;
   }
   // Draw one SVG element tree (as the app's staves are built) into `rect` on the page.
-  function drawSVG(pdf, svg, rect) {
+  // opts (optional): paint(el) → { fill: [r, g, b] | null, stroke: [r, g, b] | null, strokeWidth }
+  // paints each shape as the page shows it, colours and all (the graded-results PDFs keep the right
+  // and wrong marks); null means none. skip(el) → true leaves an element and all in it out.
+  function drawSVG(pdf, svg, rect, opts) {
+    const paintOf = opts && opts.paint, skipOf = opts && opts.skip;
+    const rgbOp = (c, op) => `${c.map((v) => num(v)).join(' ')} ${op}`;
+
     const view = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
     const vx = view[0] || 0, vy = view[1] || 0, vw = view[2] || 1, vh = view[3] || 1;
     const scale = Math.min(rect.w / vw, rect.h / vh);
@@ -268,17 +276,28 @@
     };
     const walk = (el, m, inheritFill, inheritStroke) => {
       const tag = (el.tagName || '').toLowerCase();
+      if (skipOf && skipOf(el)) return;
       const local = el.getAttribute('transform') ? compose(m, parseTransform(el.getAttribute('transform'))) : m;
       const fill = fillOf(el, inheritFill);
       const strokeW = strokeOf(el, inheritStroke);
       const width = strokeW ? Math.abs(strokeW * Math.sqrt(Math.abs(local[0] * local[3] - local[1] * local[2]))) : 0;
       const cls = el.getAttribute('class') || '';
       if (/\b(slot|nlabel|hit|halo)\b/.test(cls)) return;                       // screen-only helpers
+      // Painted as the page shows it, when the caller can say.
+      const pc = paintOf && /^(line|path|rect|circle|text)$/.test(tag) ? paintOf(el) || {} : null;
+      const det = Math.sqrt(Math.abs(local[0] * local[3] - local[1] * local[2]));
+      const fillHere = pc ? !!pc.fill : fill !== false;
+      const widthHere = pc ? (pc.stroke ? Math.abs((pc.strokeWidth || strokeW || 1) * det) : 0) : width;
+      if (pc) {
+        pdf.save();
+        if (pc.fill) pdf.op(rgbOp(pc.fill, 'rg'));
+        if (pc.stroke) pdf.op(rgbOp(pc.stroke, 'RG'));
+      }
       if (tag === 'line') {
         const [x1, y1] = apply(local, +el.getAttribute('x1'), +el.getAttribute('y1'));
         const [x2, y2] = apply(local, +el.getAttribute('x2'), +el.getAttribute('y2'));
         pdf.moveTo(x1, y1).lineTo(x2, y2);
-        paint(false, false, width || 1);
+        paint(false, false, pc ? widthHere : width || 1);
       } else if (tag === 'path') {
         const evenOdd = el.getAttribute('fill-rule') === 'evenodd';
         walkPath(el.getAttribute('d'), local, {
@@ -287,19 +306,19 @@
           curve: (a, b, c) => pdf.curveTo(a[0], a[1], b[0], b[1], c[0], c[1]),
           close: () => pdf.close(),
         });
-        paint(fill !== false, evenOdd, width);
+        paint(fillHere, evenOdd, widthHere);
       } else if (tag === 'rect') {
         // Piano keys: filled and outlined in their own greys.
         const x = +el.getAttribute('x') || 0, y = +el.getAttribute('y') || 0;
         const w = +el.getAttribute('width') || 0, hgt = +el.getAttribute('height') || 0;
         const corners = [[x, y], [x + w, y], [x + w, y + hgt], [x, y + hgt]].map(([ax, ay]) => apply(local, ax, ay));
         const fg = grayOf(el.getAttribute('fill')), sg = grayOf(el.getAttribute('stroke'));
-        const doFill = el.getAttribute('fill') !== 'none';
-        const sw = el.getAttribute('stroke') && el.getAttribute('stroke') !== 'none'
+        const doFill = pc ? fillHere : el.getAttribute('fill') !== 'none';
+        const sw = pc ? widthHere : el.getAttribute('stroke') && el.getAttribute('stroke') !== 'none'
           ? (+el.getAttribute('stroke-width') || 1) * Math.sqrt(Math.abs(local[0] * local[3] - local[1] * local[2])) : 0;
         pdf.save();
-        if (fg != null) pdf.op(`${num(fg)} g`);
-        if (sg != null) pdf.op(`${num(sg)} G`);
+        if (!paintOf && fg != null) pdf.op(`${num(fg)} g`);
+        if (!paintOf && sg != null) pdf.op(`${num(sg)} G`);
         pdf.moveTo(corners[0][0], corners[0][1]);
         corners.slice(1).forEach((c) => pdf.lineTo(c[0], c[1]));
         pdf.close();
@@ -320,18 +339,19 @@
           const A = P(a[0], a[1]), B = P(b[0], b[1]), C = P(c[0], c[1]);
           pdf.curveTo(A[0], A[1], B[0], B[1], C[0], C[1]);
         });
-        paint(fill !== false, false, width);
+        paint(fillHere, false, widthHere);
       } else if (tag === 'text') {
         const size = (+el.getAttribute('font-size') || 13) * Math.abs(local[3]);
         const [tx, ty] = apply(local, +el.getAttribute('x') || 0, +el.getAttribute('y') || 0);
         const label = (el.textContent || '').trim();
-        if (label) {
+        if (label && (!pc || pc.fill)) {
           const anchor = el.getAttribute('text-anchor');
           const w = MQ.pdfTextWidth(label, size, /\bclabel\b/.test(cls) ? 'F2' : 'F1');
           const x = anchor === 'middle' ? tx - w / 2 : anchor === 'end' ? tx - w : tx;
           MQ.pdfText(pdf, label, x, ty, size, /\bclabel\b/.test(cls) ? 'F2' : 'F1');
         }
       }
+      if (pc) pdf.restore();
       const kids = el.children ? Array.from(el.children) : [];
       kids.forEach((kid) => walk(kid, local, fill, strokeW));
     };
@@ -386,6 +406,7 @@
   }
   // Draw a line of text, drawing any accidentals by hand as it goes.
   function pdfText(pdf, str, x, y, size, font) {
+    str = String(str).replace(/[\u200b-\u200d\ufeff]/g, '');
     let at = x, plain = '';
     const flush = () => { if (plain) { pdf.text(plain, at, y, font, size); at += measure(plain, size, font); plain = ''; } };
     for (const ch of String(str)) {

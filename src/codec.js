@@ -1659,5 +1659,5 @@
     };
   }
 
-  Object.assign(MQ, { retakeLimit, encodeQuiz, decodeQuiz, encodeReport, decodeReport, answerFor, answerLost, reportStats, quizId, normalize, CodeError });
+  Object.assign(MQ, { retakeLimit, encodeQuiz, decodeQuiz, encodeReport, decodeReport, answerFor, answerLost, reportStats, itemScore, quizId, normalize, CodeError });
 })(typeof window !== 'undefined' ? window : globalThis);
