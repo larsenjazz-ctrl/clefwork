@@ -1,6 +1,6 @@
 # Clefwork
 
-Music theory quizzes that run entirely in the browser — no server, no accounts, nothing stored online.
+Music theory quizzes that run entirely in the browser — no server, no accounts, nothing stored online unless a teacher connects their own Google Drive.
 
 - **Landing page:** [index.html](https://larsenjazz-ctrl.github.io/clefwork/) — choose a tool, or paste report codes and results links to open them in the grade checker. Each teacher tool has an **← All tools** link back here. Old `index.html#grade=…` and `#take=…` links are passed on to the quiz builder.
 - **Teacher app:** [clefwork.html](https://larsenjazz-ctrl.github.io/clefwork/clefwork.html) — build a quiz of the basics (placing and naming notes, scale degrees, intervals, chords, scales and key signatures), share its code or link, and grade the report codes or results links students send back.
@@ -31,6 +31,14 @@ The Intervals tab can ask students to **write** an interval (one note is printed
 ### Your quizzes
 
 Every quiz a teacher builds is kept in **Your quizzes**, in this browser on this computer, and listed on the landing page — most recently changed first, with its tool, size, when it was last changed and when it was last shared. **Open** puts it back in its tool's builder; **Remove** takes it off the list (shared codes and links keep working, and reports still grade). Each builder has **Start a new quiz**, which keeps the quiz you were building in the list, and a **Your quizzes** link back to it. A quiz joins the list the first time it is changed, so opening a tool and leaving it alone adds nothing; drafts saved before the list existed show on the landing page and join it when their tool is next opened. Nothing is stored online: on another computer, paste a quiz's code into **Edit a quiz you already shared**.
+
+### Google Drive
+
+Clefwork has no server, but a teacher can keep their quizzes in a Google Sheet of their own. **Google Drive** (on the landing page, and beside **Your quizzes** in every builder) walks through it once: make a Google Sheet in the Drive folder you want, paste the Clefwork script (`src/drive.gs`, copied from the dialog) into **Extensions → Apps Script**, deploy it as a **Web app** (Execute as: Me · Who has access: Anyone), and paste the web app address back into Clefwork. The script is marked `@OnlyCurrentDoc`, so it can open only that Sheet.
+
+Once connected, every quiz the teacher shares — by copying its code or link, trying it as a student, or setting it up in Canvas — is written to the Sheet's **Quizzes** tab: title, tool, number of questions, when it was first saved and last shared, an **Open in editor** link (`#edit=`) that brings it back into its builder, a **Take it** link for students, and the quiz code. An Analysis quiz's pictures go in its links when they fit. A quiz that can't be saved (offline, Google slow) waits on that computer and goes up next time. **Bring quizzes from Drive into Your quizzes** fills the list on another computer or next year.
+
+The first Clefwork to connect gives the script a random teacher key, kept in that browser; reading or changing anything needs it. Another computer joins with the **connection code** (the address + `#key=…`), shown in the dialog and in the Sheet under **Clefwork → Show connection code**. **Clefwork → Forget the teacher key** disconnects every computer. `node tests/google-drive.js` runs the script against a pretend Sheet and the page's side against it.
 
 ### Total points
 

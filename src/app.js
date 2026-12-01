@@ -355,7 +355,23 @@
     // Your quizzes: the code this quiz was last shared as.
     const mine = store.get('quizzes', []) || [];
     const e = cfg.qid && mine.find((q) => q.qid === cfg.qid);
-    if (e) { e.code = MQ.normalize(code); e.shared = Date.now(); store.set('quizzes', mine); }
+    if (e) { e.code = MQ.normalize(code); e.shared = Date.now(); store.set('quizzes', mine); driveSave([e]); }
+  }
+  // Google Drive (src/drive.js): a shared quiz is also written to the teacher's Clefwork Sheet, with
+  // links that open it in its builder and for students. An Analysis quiz's pictures go in those links
+  // when it is the quiz in the builder and they fit.
+  const drivePics = (q) => (ANALYSIS && S.cfg && q.qid === S.cfg.qid && q.code ? withScore(q.code).slice(MQ.normalize(q.code).length) : '');
+  function driveSave(list) {
+    if (!OWN_QUIZZES || !MQ.drive || !MQ.drive.connected()) return Promise.resolve(0);
+    const rows = list.filter((q) => q && q.qid && q.code).map((q) => MQ.drive.quizRow(q, drivePics(q)));
+    return rows.length ? MQ.drive.saveQuizzes(rows).catch(() => 0) : Promise.resolve(0);
+  }
+  function openDrive() {
+    MQ.drive.openDialog({
+      toast,
+      saveAll: () => (store.get('quizzes', []) || []).filter((q) => q.code && q.shared).map((q) => MQ.drive.quizRow(q, drivePics(q))),
+      onClose: () => { if (S.view === 'build') go('build'); },
+    });
   }
 
   // ---------- your quizzes ----------
@@ -1455,7 +1471,10 @@
         fld('Teacher', textIn('q-teacher', cfg.teacher, 40, 'e.g. Ms. Rivera', (v) => { cfg.teacher = v; changed(); }))),
       STUDENT ? null : h('div', { class: 'btn-row yq-row' },
         h('button', { type: 'button', class: 'btn btn-quiet sm', onclick: startNewQuiz }, 'Start a new quiz'),
-        h('a', { class: 'btn btn-quiet sm', href: HOME + '#quizzes' }, 'Your quizzes')),
+        h('a', { class: 'btn btn-quiet sm', href: HOME + '#quizzes' }, 'Your quizzes'),
+        MQ.drive ? h('button', { type: 'button', class: 'btn btn-quiet sm drive-btn' + (MQ.drive.connected() ? ' is-on' : ''), onclick: openDrive,
+          title: MQ.drive.connected() ? 'Your quizzes are saved to your Clefwork Sheet in Google Drive' : 'Keep your quizzes in a Google Sheet in your Drive' },
+        MQ.drive.connected() ? 'Google Drive ✓' : 'Google Drive') : null),
       STUDENT ? null : editQuizBox(),
       KEYS ? keysPresets(cfg) : GRAPH ? graphPresets(cfg) : TERMS ? termPresets(cfg) : ANALYSIS || DICTATION || SING || VOICE || HARMONY ? null : h('div', { class: 'presets' }, h('span', { class: 'mini-label' }, STUDENT ? 'Presets' : 'Or start from a preset'),
         h('div', { class: 'preset-row' }, MQ.PRESETS.map((p) => h('button', { type: 'button', class: 'btn btn-quiet sm', onclick: () => {

@@ -5,7 +5,8 @@
       <div class="home-intro">
         <div class="eyebrow">Music theory learning &amp; testing</div>
         <h1 class="display">Choose a tool</h1>
-        <p class="lede">Music theory quizzes that run in the browser. Build a quiz, share its link, and grade the results students send back — nothing is stored online.</p>
+        <p class="lede">Music theory quizzes that run in the browser. Build a quiz, share its link, and grade the results students send back — nothing is stored online unless you connect your own Google Drive.</p>
+        <p class="home-drive"><button type="button" class="btn sm drive-btn" id="drive-btn">Google Drive</button> <span class="help" id="drive-note">Keep your quizzes in a Google Sheet in your Drive, to open on any computer and use again next year.</span></p>
       </div>
     </section>
 
@@ -19,7 +20,7 @@
           <select id="yq-tool"><option value="">Every tool</option></select>
         </label>
       </div>
-      <p class="fine">Quizzes you have built in this browser on this computer, most recently changed first. They aren’t stored online — on another computer, paste a quiz’s code into <b>Edit a quiz you already shared</b> in its tool.</p>
+      <p class="fine">Quizzes you have built in this browser on this computer, most recently changed first. They aren’t stored online — on another computer, paste a quiz’s code into <b>Edit a quiz you already shared</b> in its tool, or connect <b>Google Drive</b> and bring in the quizzes you shared.</p>
       <ul class="yq-list" id="yq-list"></ul>
       <button type="button" class="btn btn-quiet sm" id="yq-more" hidden></button>
     </section>
@@ -231,11 +232,13 @@
         var bits = [q.tool];
         if (q.count != null) bits.push(q.count + ' ' + (q.mode === 'voice' ? 'exercise' : q.mode === 'graph' ? 'worksheet' : q.mode === 'melody' || q.mode === 'sing' ? (q.count === 1 ? 'melody' : 'melodies') : q.mode === 'rhythm' ? 'example' : 'question') + (q.count === 1 || q.mode === 'melody' || q.mode === 'sing' ? '' : 's'));
         bits.push(q.legacy ? 'the draft in this tool' : 'changed ' + when(q.updated));
+        if (q.fromDrive && !q.cfg) bits.push('from Google Drive');
         if (q.shared) bits.push(q.updated > q.shared + 1000 ? 'changed since you shared it' : 'shared ' + when(q.shared));
         main.append(el('span', 'yq-meta', bits.join(' · ')));
         var acts = el('div', 'yq-acts');
         var open = el('a', 'btn btn-primary sm', 'Open');
-        open.href = q.legacy ? q.page + '#build' : q.page + '#open=' + q.qid;
+        // A quiz brought in from Google Drive has only its code until it is first opened.
+        open.href = q.legacy ? q.page + '#build' : !q.cfg && q.code ? q.page + '#edit=' + q.code : q.page + '#open=' + q.qid;
         open.setAttribute('aria-label', 'Open ' + (q.title || 'Untitled quiz') + ' in ' + q.tool);
         acts.append(open);
         if (!q.legacy) {
@@ -265,6 +268,27 @@
     // Coming back to this tab after working in a builder: show what changed.
     window.addEventListener('pageshow', draw);
     window.addEventListener('storage', function (e) { if (!e.key || /^clefwork\.(quizzes|draft)/.test(e.key)) draw(); });
+
+    // ---------- Google Drive (src/drive.js) ----------
+    function driveButton() {
+      var on = !!(window.MQ && MQ.drive && MQ.drive.connected()), c = on && MQ.drive.config();
+      var btn = document.getElementById('drive-btn'), note = document.getElementById('drive-note');
+      btn.textContent = on ? 'Google Drive ✓' : 'Google Drive';
+      btn.classList.toggle('is-on', on);
+      note.textContent = on ? 'Quizzes you share are saved to your Google Sheet “' + (c.sheetName || 'Clefwork') + '”.' : 'Keep your quizzes in a Google Sheet in your Drive, to open on any computer and use again next year.';
+    }
+    if (window.MQ && MQ.drive) {
+      driveButton();
+      document.getElementById('drive-btn').addEventListener('click', function () {
+        MQ.drive.openDialog({
+          saveAll: function () {
+            return (get('quizzes', []) || []).filter(function (q) { return q.code && q.shared; }).map(function (q) { return MQ.drive.quizRow(q, ''); });
+          },
+          onImport: draw,
+          onClose: function () { driveButton(); draw(); }
+        });
+      });
+    } else document.querySelector('.home-drive').hidden = true;
 
     var form = document.getElementById('grade-form');
     form.addEventListener('submit', function (e) {

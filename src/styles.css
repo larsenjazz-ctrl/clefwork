@@ -1347,3 +1347,15 @@ input.sg-range { flex: 1; min-width: 0; accent-color: var(--accent); height: 28p
 .ch-approve-status { margin: 0; font-size: 14.5px; }
 .ch-own { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
 .ch-pts { width: 64px; min-height: 34px; padding: 2px 6px; }
+
+/* Google Drive (src/drive.js) */
+.drive-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+.drive-body > * + * { margin-top: 12px; }
+.drive-body p { margin: 0; }
+.drive-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 14.5px; }
+.drive-steps .btn-row { margin-top: 6px; }
+.drive-url { width: 100%; font: 500 14px var(--f-mono); }
+.drive-body .code { width: 100%; font-size: 13px; word-break: break-all; }
+.drive-btn.is-on { color: var(--good); }
+.home-drive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.home-drive[hidden] { display: none; }

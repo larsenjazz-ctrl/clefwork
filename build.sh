@@ -22,11 +22,13 @@ MARK_CSS=$(logo_css logo-mark mark)
 HEAD="$HEAD
 <link rel=\"icon\" type=\"image/png\" href=\"data:image/png;base64,$(b64 assets/favicon.png)\">
 <link rel=\"apple-touch-icon\" href=\"data:image/png;base64,$(b64 assets/apple-touch-icon.png)\">"
+# The Google Drive script (src/drive.gs), kept as text in the page for the "Copy the Clefwork script" button.
+gs() { echo '<script type="text/plain" id="clefwork-gs">'; cat src/drive.gs; echo '</script>'; }
 body() {
   echo "<script>window.CLEFWORK_BASE = '$BASE';</script>"
   echo "<style>"; cat src/styles.css; echo "$MARK_CSS"; echo "</style>"
   cat src/shell.html
-  echo "<script>"; cat src/theory.js src/progressions.js src/chords.js src/figured.js src/voicings.js src/blockchords.js src/cadences.js src/partwriting.js src/nht.js src/keys.js src/analysis.js src/rhythm.js src/rhythmgen.js src/melody.js src/melodygen.js src/chorale.js src/sing.js src/degrees.js src/chordgraph.js src/vocab.js src/terms.js src/library-index.js src/library.js src/qr.js src/pdf.js src/print.js src/docx.js src/codec.js src/staff.js src/nhtstaff.js src/rhythmstaff.js src/rhythmgrid.js src/melodystaff.js src/choralestaff.js src/piano.js src/audio.js src/app.js; echo "</script>"
+  echo "<script>"; cat src/theory.js src/progressions.js src/chords.js src/figured.js src/voicings.js src/blockchords.js src/cadences.js src/partwriting.js src/nht.js src/keys.js src/analysis.js src/rhythm.js src/rhythmgen.js src/melody.js src/melodygen.js src/chorale.js src/sing.js src/degrees.js src/chordgraph.js src/vocab.js src/terms.js src/library-index.js src/library.js src/qr.js src/pdf.js src/print.js src/docx.js src/codec.js src/staff.js src/nhtstaff.js src/rhythmstaff.js src/rhythmgrid.js src/melodystaff.js src/choralestaff.js src/piano.js src/audio.js src/drive.js src/app.js; echo "</script>"; gs
 }
 # Student version: same app with practice + take-a-quiz only (no quiz codes, no grading tab).
 SHEAD=$(printf '%s' "$HEAD" | sed 's#<title>Clefwork Music Quizzes</title>#<title>Clefwork Practice</title>#; s#Build music theory quizzes, have students write notes on the staff, and grade them from report codes#Practise music theory on the staff, and take quizzes from your teacher#')
@@ -91,7 +93,7 @@ HMFLAG='<script>window.CLEFWORK_MODE = "harmony";</script>'
 { echo "$DOC"; echo "$HMHEAD"; echo "$HMFLAG"; echo '</head><body>'; body; echo '</body></html>'; } > dist/clefwork-harmony-standalone.html
 # The landing page: pick a tool, or paste report codes to grade.
 HHEAD=$(printf '%s' "$HEAD" | sed 's#<title>Clefwork Music Quizzes</title>#<title>Clefwork</title>#; s#Build music theory quizzes, have students write notes on the staff, and grade them from report codes — no server needed#Music theory quiz tools for teachers: build quizzes, share links, and grade the reports students send back#')
-{ echo "$DOC"; echo "$HHEAD"; echo "<style>"; cat src/styles.css; echo "$MARK_CSS"; logo_css logo-full logo; echo "</style>"; echo '</head><body>'; cat src/home.html; echo '</body></html>'; } > dist/clefwork-home.html
+{ echo "$DOC"; echo "$HHEAD"; echo "<style>"; cat src/styles.css; echo "$MARK_CSS"; logo_css logo-full logo; echo "</style>"; echo '</head><body>'; gs; echo "<script>window.CLEFWORK_BASE = '$BASE';"; cat src/drive.js; echo "</script>"; cat src/home.html; echo '</body></html>'; } > dist/clefwork-home.html
 # Copies for GitHub Pages: the landing page at index.html, the quiz builder at clefwork.html,
 # the student app at student.html, the Canvas pages at take.html and results.html, and the other
 # tools at keys.html, analysis.html, rhythm.html, melody.html, sing.html, graph.html, terms.html, voice.html
