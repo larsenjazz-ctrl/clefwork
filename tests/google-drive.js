@@ -115,6 +115,14 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     assert.match(drive.newKey(), /^[A-Za-z0-9_-]{24}$/);
   });
 
+  await check('the script names its version on its first line, matching what Clefwork expects', async () => {
+    const gs = fs.readFileSync(path.join(__dirname, '..', 'src', 'drive.gs'), 'utf8');
+    const v = Number(/CLEFWORK_SCRIPT_VERSION = (\d+)/.exec(gs)[1]);
+    assert.ok(gs.split('\n')[1].includes('script version ' + v), gs.split('\n')[1]);
+    const js = fs.readFileSync(path.join(__dirname, '..', 'src', 'drive.js'), 'utf8');
+    assert.strictEqual(Number(/WANT_VERSION = (\d+)/.exec(js)[1]), v);
+  });
+
   await check('the first connection claims the Sheet; another key is refused', async () => {
     const script = loadScript();
     const a = loadClient(script);

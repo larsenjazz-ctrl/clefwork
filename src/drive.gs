@@ -1,5 +1,5 @@
 /**
- * Clefwork for Google Sheets — the script behind Clefwork's "Google Drive" connection.
+ * Clefwork for Google Sheets — script version 4 — the script behind Clefwork's "Google Drive" connection.
  *
  * Paste this into Extensions → Apps Script in a Google Sheet, then Deploy → New deployment →
  * Web app (Execute as: Me · Who has access: Anyone) and paste the web app address into Clefwork.

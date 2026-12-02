@@ -18288,7 +18288,7 @@ svg.staff .nlabel { display: none; }
       };
       go.addEventListener('click', run);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
-      const copyBtn = el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(scriptText(), 'The Clefwork script is copied. Paste it into Apps Script.') }, 'Copy the Clefwork script');
+      const copyBtn = el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(scriptText(), `Clefwork script version ${WANT_VERSION} is copied. Paste it into Apps Script.`) }, `Copy the Clefwork script (version ${WANT_VERSION})`);
       return [
         el('p', { class: 'help' }, 'Keep your quizzes in a Google Sheet in a Drive folder you choose, so you can find them next year and open them on any computer. It takes about five minutes, once. Clefwork talks only to your own Sheet; nothing is stored anywhere else.'),
         el('ol', { class: 'drive-steps' },
@@ -18329,16 +18329,16 @@ svg.staff .nlabel { display: none; }
       return [
         el('p', null, 'Connected to ', sheet, '.'),
         el('p', { class: 'help' }, 'Every quiz you share (by copying its code or link, or setting it up in Canvas) is added to the ', el('b', null, 'All quizzes'), ' tab (and to its class’s tab, or One-time use), with an ', el('b', null, 'Open in editor'), ' link that brings it back into its builder and a link for students.'),
-        old ? el('p', { class: 'ex-status is-warn' }, 'Your Sheet has an older Clefwork script. Copy the script again, paste it over the old one in Apps Script, then Deploy → Manage deployments → edit (pencil) → Version: New version → Deploy.') : null,
+        old ? el('p', { class: 'ex-status is-warn' }, `Your Sheet has Clefwork script version ${c.version}; the latest is version ${WANT_VERSION}. Copy the script again, paste it over the old one in Apps Script, then Deploy → Manage deployments → edit (pencil) → Version: New version → Deploy.`) : null,
         waiting ? el('p', { class: 'ex-status is-warn' }, `${waiting} quiz${waiting === 1 ? ' is' : 'zes are'} waiting to be saved: Google didn’t answer last time.`) : null,
         el('div', { class: 'btn-row' }, saveBtn, importBtn),
         el('details', { class: 'fine-details' }, el('summary', null, 'Connect another computer'),
           el('p', { class: 'help' }, 'Paste this connection code into this dialog on the other computer. Anyone with it can read and change your Clefwork Sheet, so keep it to yourself.'),
           codeBox,
           el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(codeBox.value, 'Connection code copied.') }, 'Copy connection code'))),
-        el('details', { class: 'fine-details' }, el('summary', null, 'The Clefwork script'),
+        el('details', { class: 'fine-details' }, el('summary', null, `The Clefwork script (your Sheet: ${c.version ? 'version ' + c.version : 'version unknown'}; latest: version ${WANT_VERSION})`),
           el('p', { class: 'help' }, 'To update the script, copy it, paste it over the old one in Apps Script, then Deploy → Manage deployments → edit → Version: New version → Deploy. The address stays the same.'),
-          el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(scriptText(), 'The Clefwork script is copied.') }, 'Copy the Clefwork script')), scriptBox()),
+          el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(scriptText(), `Clefwork script version ${WANT_VERSION} is copied.`) }, `Copy the Clefwork script (version ${WANT_VERSION})`)), scriptBox()),
         el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn btn-quiet sm', onclick: () => {
           if (!confirm('Disconnect this computer from Google Drive? Your Sheet and everything in it stay in Drive; connect again with the connection code.')) return;
           disconnect(); draw();
@@ -27436,7 +27436,7 @@ svg.staff .nlabel { display: none; }
 </script>
 <script type="text/plain" id="clefwork-gs">
 /**
- * Clefwork for Google Sheets — the script behind Clefwork's "Google Drive" connection.
+ * Clefwork for Google Sheets — script version 4 — the script behind Clefwork's "Google Drive" connection.
  *
  * Paste this into Extensions → Apps Script in a Google Sheet, then Deploy → New deployment →
  * Web app (Execute as: Me · Who has access: Anyone) and paste the web app address into Clefwork.
