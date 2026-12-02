@@ -1359,3 +1359,4 @@ input.sg-range { flex: 1; min-width: 0; accent-color: var(--accent); height: 28p
 .drive-btn.is-on { color: var(--good); }
 .home-drive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
 .home-drive[hidden] { display: none; }
+.drive-body .drive-script { font-size: 12px; white-space: pre; overflow: auto; word-break: normal; }

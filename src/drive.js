@@ -167,6 +167,7 @@
     kids.flat().forEach((k) => { if (k != null && k !== false) e.append(k.nodeType ? k : String(k)); });
     return e;
   };
+  const SCRIPT_URL = 'https://raw.githubusercontent.com/larsenjazz-ctrl/clefwork/main/src/drive.gs';
   const scriptText = () => { const s = document.getElementById('clefwork-gs'); return s ? s.textContent.replace(/^\n/, '') : ''; };
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {
@@ -203,6 +204,16 @@
       say('');
       body.replaceChildren(...(c ? connectedView(c) : setupView()));
     };
+    // If the copy button can't reach the clipboard (some embedded browsers), the script can be
+    // selected here, or opened on GitHub in another browser.
+    function scriptBox() {
+      const ta = el('textarea', { class: 'code drive-script', rows: 6, readonly: true, spellcheck: 'false', 'aria-label': 'The Clefwork script' });
+      ta.value = scriptText();
+      ta.addEventListener('focus', () => ta.select());
+      return el('details', { class: 'fine-details' }, el('summary', null, 'Copy didn’t work?'),
+        el('p', { class: 'help' }, 'Click in the box, press ', el('b', null, 'Ctrl+A'), ' (', el('b', null, '⌘A'), ' on a Mac) and copy. Or open ', el('a', { href: SCRIPT_URL, target: '_blank', rel: 'noopener' }, 'the script on GitHub ↗'), ' in your usual browser and copy it from there.'),
+        ta);
+    }
     function setupView() {
       const input = el('input', { type: 'text', inputmode: 'url', id: 'dv-url', class: 'drive-url', spellcheck: 'false', autocomplete: 'off', placeholder: 'https://script.google.com/macros/s/…/exec' });
       const go = el('button', { type: 'button', class: 'btn btn-primary' }, 'Connect');
@@ -219,7 +230,7 @@
         el('p', { class: 'help' }, 'Keep your quizzes in a Google Sheet in a Drive folder you choose, so you can find them next year and open them on any computer. It takes about five minutes, once. Clefwork talks only to your own Sheet; nothing is stored anywhere else.'),
         el('ol', { class: 'drive-steps' },
           el('li', null, 'In Google Drive, open the folder you want and make a new Google Sheet. Call it ', el('b', null, 'Clefwork'), '.'),
-          el('li', null, 'In the Sheet choose ', el('b', null, 'Extensions → Apps Script'), '. Delete what is there, paste the Clefwork script, and press Save.', el('div', { class: 'btn-row' }, copyBtn)),
+          el('li', null, 'In the Sheet choose ', el('b', null, 'Extensions → Apps Script'), '. Delete what is there, paste the Clefwork script, and press Save.', el('div', { class: 'btn-row' }, copyBtn), scriptBox()),
           el('li', null, 'Choose ', el('b', null, 'Deploy → New deployment'), ', click the gear and pick ', el('b', null, 'Web app'), '. Set ', el('b', null, 'Execute as: Me'), ' and ', el('b', null, 'Who has access: Anyone'), ', then ', el('b', null, 'Deploy'), '.'),
           el('li', null, 'Google asks you to allow access. Because the script is yours and not published, it says “Google hasn’t verified this app”: choose ', el('b', null, 'Advanced → Go to Clefwork'), ' and ', el('b', null, 'Allow'), '. The script can open only this one Sheet.'),
           el('li', null, 'Copy the ', el('b', null, 'Web app URL'), ' and paste it here.')),
@@ -264,7 +275,7 @@
           el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(codeBox.value, 'Connection code copied.') }, 'Copy connection code'))),
         el('details', { class: 'fine-details' }, el('summary', null, 'The Clefwork script'),
           el('p', { class: 'help' }, 'To update the script, copy it, paste it over the old one in Apps Script, then Deploy → Manage deployments → edit → Version: New version → Deploy. The address stays the same.'),
-          el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(scriptText(), 'The Clefwork script is copied.') }, 'Copy the Clefwork script'))),
+          el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm', onclick: () => copySay(scriptText(), 'The Clefwork script is copied.') }, 'Copy the Clefwork script')), scriptBox()),
         el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn btn-quiet sm', onclick: () => {
           if (!confirm('Disconnect this computer from Google Drive? Your Sheet and everything in it stay in Drive; connect again with the connection code.')) return;
           disconnect(); draw();
