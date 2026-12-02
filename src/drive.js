@@ -10,7 +10,7 @@
   const MQ = (root.MQ = root.MQ || {});
   const KEY = 'clefwork.drive', QUEUE = 'clefwork.drive-queue';
   // The script version this Clefwork expects; an older script still works for what it can do.
-  const WANT_VERSION = 2;
+  const WANT_VERSION = 3;
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
   const del = (k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } };
@@ -96,7 +96,7 @@
     const cls = q.cls || '';
     return {
       qid: q.qid, title: q.title || '', tool: q.tool || 'Clefwork', count: q.count == null ? null : q.count,
-      created: q.created || 0, shared: q.shared || Date.now(), code: q.code, pictures, cls,
+      created: q.created || 0, shared: q.shared || Date.now(), code: q.code, pictures, cls, moveFrom: q.moveFrom || '',
       edit: b ? b + (q.page || 'clefwork.html') + '#edit=' + code + pics + (cls ? '&cls=' + cls : '') : '',
       take: b ? b + 'take.html#take=' + code + pics + sendTail(cls) : '',
     };
@@ -383,6 +383,15 @@
     const termPick = (id, value) => { const sel = el('select', { id }); TERMS.slice().reverse().forEach((t) => { const o = el('option', null, t); o.value = t; sel.append(o); }); sel.value = value; return sel; };
     const yearIn = (id, value) => { const i = el('input', { type: 'number', id, min: 2000, max: 2200, step: 1, class: 'cl-year' }); i.value = value; return i; };
     const changed = () => { if (opts.onChange) opts.onChange(); };
+    // The builder may ask first (move or copy a shared quiz); false means it was left as it was.
+    async function pick(id, msg) {
+      if (id === (opts.current || '')) return;
+      const r = await opts.onPick(id);
+      if (r === false) return;
+      opts.current = r && r.current != null ? r.current : id;
+      draw();
+      say('good', (r && r.msg) || msg);
+    }
     const errText = (e) => (e && e.code === 'exists' ? 'That class is already there.' : e && e.code === 'unknown-action' ? 'Your Sheet has an older Clefwork script. Update it from the Google Drive dialog (The Clefwork script), then try again.' : why(e));
     function draw() {
       if (!config()) {
@@ -400,7 +409,7 @@
         try {
           const c = await addClass(name.value.trim(), term.value, Number(year.value));
           say('good', `Added ${c.label}.`);
-          if (opts.onPick && !opts.current) { opts.current = c.id; opts.onPick(c.id); }
+          if (opts.onPick && !opts.current && opts.autoPick) await pick(c.id, `Added ${c.label}, and this quiz is in it.`);
           changed(); draw();
         } catch (e) { say('bad', errText(e)); } finally { add.disabled = false; }
       });
@@ -437,7 +446,7 @@
               c.gid != null ? el('a', { href: tabLink(c.gid), target: '_blank', rel: 'noopener' }, 'Quizzes tab ↗') : null,
               c.responsesGid != null ? el('a', { href: tabLink(c.responsesGid), target: '_blank', rel: 'noopener' }, 'Responses tab ↗') : null)),
           el('div', { class: 'cl-acts' },
-            opts.onPick ? el('button', { type: 'button', class: 'btn sm' + (opts.current === c.id ? ' btn-primary' : ''), onclick: () => { opts.current = c.id; opts.onPick(c.id); draw(); say('good', `This quiz is now in ${c.label}.`); } }, opts.current === c.id ? 'This quiz’s class' : 'Use for this quiz') : null,
+            opts.onPick ? el('button', { type: 'button', class: 'btn sm' + (opts.current === c.id ? ' btn-primary' : ''), onclick: () => pick(c.id, `This quiz is now in ${c.label}.`) }, opts.current === c.id ? 'This quiz’s class' : 'Use for this quiz') : null,
             el('button', { type: 'button', class: 'btn sm btn-quiet', onclick: () => { copyRow.hidden = !copyRow.hidden; } }, 'Copy to a new term…')),
           copyRow);
         group.append(row);
@@ -450,7 +459,7 @@
             el('label', { class: 'fld', for: 'cl-term' }, el('span', { class: 'mini-label' }, 'Term'), term),
             el('label', { class: 'fld', for: 'cl-year' }, el('span', { class: 'mini-label' }, 'Year'), year)),
           el('div', { class: 'btn-row' }, add)),
-        opts.onPick ? el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm' + (!opts.current ? ' btn-primary' : ''), onclick: () => { opts.current = ''; opts.onPick(''); draw(); say('good', 'This quiz is for one-time use, in no class.'); } }, !opts.current ? 'One-time use (no class) ✓' : 'Make this quiz one-time use (no class)')) : null,
+        opts.onPick ? el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm' + (!opts.current ? ' btn-primary' : ''), onclick: () => pick('', 'This quiz is for one-time use, in no class.') }, !opts.current ? 'One-time use (no class) ✓' : 'Make this quiz one-time use (no class)')) : null,
         list);
     }
     dlg.append(

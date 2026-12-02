@@ -1386,3 +1386,4 @@ input.sg-range { flex: 1; min-width: 0; accent-color: var(--accent); height: 28p
 .yq-sort { display: inline-flex; gap: 4px; }
 .yq-controls { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .yq-sort[hidden], .yq-class-h[hidden] { display: none; }
+.mc-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }

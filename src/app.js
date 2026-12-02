@@ -371,22 +371,66 @@
   // Classes: the quiz in the builder belongs to one class, or is for one-time use. Its links then send
   // students' results to that class's Responses tab.
   function openClasses() {
+    const e0 = savedQuiz(S.cfg.qid);
     MQ.drive.openClasses({
       toast,
       current: S.cfg.cls || '',
+      autoPick: !(e0 && e0.code && e0.shared),
       onPick: (id) => {
-        S.cfg.cls = id;
-        saveDraft();
+        const old = S.cfg.cls || '';
         const e = savedQuiz(S.cfg.qid);
-        if (e && e.code && e.shared) driveSave([e]);
+        // Not shared yet: nothing in the Sheet to move.
+        if (!(e && e.code && e.shared)) { S.cfg.cls = id; saveDraft(); return true; }
+        return moveOrCopy(e, old, id);
       },
       onClose: () => { if (S.view === 'build') go('build'); },
+    });
+  }
+  const classLabel = (id) => { const c = id && MQ.drive.classById(id); return c ? c.label : id ? 'its class' : 'one-time use'; };
+  // A shared quiz changing class: move it (it leaves the old class's tab) or copy it (the old class
+  // keeps it, and a copy for the new class opens here). Resolves to false if cancelled.
+  function moveOrCopy(e, from, to) {
+    return new Promise((resolve) => {
+      let answer = false;
+      const dlg = h('dialog', { class: 'ex-dialog confirm-dialog', 'aria-labelledby': 'mc-title' });
+      const fromL = classLabel(from), toL = classLabel(to);
+      const done = (v) => { answer = v; dlg.close(); };
+      dlg.append(
+        h('h2', { id: 'mc-title' }, `Move or copy “${e.title || 'Untitled quiz'}”?`),
+        h('p', null, `It is in ${fromL}${from ? '' : ' (no class)'} now.`),
+        h('ul', { class: 'mc-list' },
+          h('li', null, h('b', null, 'Move'), `: it goes to ${toL}${from ? ` and leaves ${fromL}` : ''} in your Sheet.`),
+          h('li', null, h('b', null, 'Make a copy'), `: ${fromL} keeps it, and a copy for ${toL} opens here.`)),
+        h('p', { class: 'help' }, `Students who already have its link still send results to ${fromL}. Share the link again for ${toL}.`),
+        h('div', { class: 'btn-row' },
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: () => {
+            S.cfg.cls = to;
+            saveDraft();
+            driveSave([Object.assign({}, savedQuiz(S.cfg.qid), { moveFrom: from })]);
+            done({ current: to, msg: `Moved to ${toL}.` });
+          } }, 'Move'),
+          h('button', { type: 'button', class: 'btn', onclick: () => {
+            const copy = JSON.parse(JSON.stringify(S.cfg));
+            copy.qid = newQid();
+            copy.cls = to;
+            S.cfg = copy;
+            saveDraft();
+            // The copy asks the same questions, so it shares the same code: file it in the new class now.
+            const list = store.get('quizzes', []) || [];
+            const mine = list.find((q) => q.qid === copy.qid);
+            if (mine) { mine.code = e.code; mine.shared = Date.now(); store.set('quizzes', list); driveSave([mine]); }
+            done({ current: to, msg: `Made a copy in ${toL}. ${fromL} keeps the original.` });
+          } }, 'Make a copy'),
+          h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => done(false) }, 'Cancel')));
+      dlg.addEventListener('close', () => { dlg.remove(); resolve(answer); });
+      document.body.append(dlg);
+      dlg.showModal();
     });
   }
   function classButton() {
     const c = S.cfg.cls && MQ.drive.classById(S.cfg.cls);
     const label = !MQ.drive.connected() ? 'Classes' : c ? 'Class: ' + c.name + ' · ' + c.term + ' ' + c.year : S.cfg.cls ? 'Class: (not found)' : 'Class: one-time use';
-    return h('button', { type: 'button', class: 'btn btn-quiet sm class-btn', onclick: openClasses, title: 'Choose the class this quiz is for. Students’ results go to that class’s Responses tab.' }, label);
+    return h('button', { type: 'button', class: 'btn sm class-btn', onclick: openClasses, title: 'Choose the class this quiz is for. Students’ results go to that class’s Responses tab.' }, label);
   }
   function openDrive() {
     MQ.drive.openDialog({
@@ -1492,9 +1536,9 @@
         fld('Title', textIn('q-title', cfg.title, 60, 'e.g. Unit 3 note reading', (v) => { cfg.title = v; changed(); })),
         fld('Teacher', textIn('q-teacher', cfg.teacher, 40, 'e.g. Ms. Rivera', (v) => { cfg.teacher = v; changed(); }))),
       STUDENT ? null : h('div', { class: 'btn-row yq-row' },
-        h('button', { type: 'button', class: 'btn btn-quiet sm', onclick: startNewQuiz }, 'Start a new quiz'),
-        h('a', { class: 'btn btn-quiet sm', href: HOME + '#quizzes' }, 'Your quizzes'),
-        MQ.drive ? h('button', { type: 'button', class: 'btn btn-quiet sm drive-btn' + (MQ.drive.connected() ? ' is-on' : ''), onclick: openDrive,
+        h('button', { type: 'button', class: 'btn sm', onclick: startNewQuiz }, 'Start a new quiz'),
+        h('a', { class: 'btn sm', href: HOME + '#quizzes' }, 'Your quizzes'),
+        MQ.drive ? h('button', { type: 'button', class: 'btn sm drive-btn' + (MQ.drive.connected() ? ' is-on' : ''), onclick: openDrive,
           title: MQ.drive.connected() ? 'Your quizzes are saved to your Clefwork Sheet in Google Drive' : 'Keep your quizzes in a Google Sheet in your Drive' },
         MQ.drive.connected() ? 'Google Drive ✓' : 'Google Drive') : null,
         MQ.drive ? classButton() : null),

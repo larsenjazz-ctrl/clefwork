@@ -22,6 +22,7 @@ function makeSheet(name) {
     getLastRow: () => { for (let r = cells.length - 1; r >= 0; r--) if ((cells[r] || []).some((v) => v !== '' && v != null)) return r + 1; return 0; },
     getLastColumn: () => cells.reduce((m, row) => Math.max(m, (row || []).reduce((n, v, i) => (v !== '' && v != null ? i + 1 : n), 0)), 0),
     setFrozenRows() {}, setColumnWidth() {},
+    deleteRow: (r) => { cells.splice(r - 1, 1); },
     getRange(r, c, nr, nc) {
       nr = nr || 1; nc = nc || 1;
       const at = (i, j) => { cells[r - 1 + i] = cells[r - 1 + i] || []; return cells[r - 1 + i]; };
@@ -256,6 +257,30 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     // A one-time quiz says so.
     await drive.saveQuizzes([drive.quizRow({ qid: 'q2', title: 'Pop quiz', code: 'PPPPP', page: 'clefwork.html' }, '')]);
     assert.strictEqual(qs.cells[2][qs.cells[0].indexOf('Class')], 'One-time');
+  });
+
+  await check('a quiz moved to another class leaves the old class\'s tab', async () => {
+    const script = loadScript();
+    const { drive } = loadClient(script);
+    await drive.connect(URL1);
+    const a = await drive.addClass('MUS 121', 'Fall', 2026);
+    const b = await drive.addClass('MUS 122', 'Fall', 2026);
+    const q = { qid: 'q1', title: 'Intervals', code: 'IIIII', page: 'clefwork.html' };
+    await drive.saveQuizzes([drive.quizRow(q, '')]);                       // one-time
+    await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { cls: a.id, moveFrom: '' }), '')]);
+    await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { cls: b.id, moveFrom: a.id }), '')]);
+    const list = await drive.refreshClasses();
+    const by = (id) => list.find((c) => c.id === id);
+    assert.strictEqual(by(a.id).quizzes.length, 0, 'gone from MUS 121');
+    assert.strictEqual(by(b.id).quizzes.length, 1, 'in MUS 122');
+    const qs = script.ss.getSheetByName('Quizzes');
+    assert.strictEqual(qs.getLastRow(), 2, 'still one row in Quizzes');
+    assert.strictEqual(qs.cells[1][qs.cells[0].indexOf('Class')], 'MUS 122 · Fall 2026');
+    // A copy is its own quiz in the other class; the original stays.
+    await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { qid: 'q1copy', cls: a.id }), '')]);
+    const list2 = await drive.refreshClasses();
+    assert.strictEqual(list2.find((c) => c.id === a.id).quizzes.length, 1);
+    assert.strictEqual(list2.find((c) => c.id === b.id).quizzes.length, 1);
   });
 
   await check('copying a class to a new term copies its quizzes, pointed at the new class', async () => {

@@ -16,7 +16,7 @@
  *
  * @OnlyCurrentDoc
  */
-var CLEFWORK_SCRIPT_VERSION = 2;
+var CLEFWORK_SCRIPT_VERSION = 3;
 
 // Each kind of tab: its columns, in order. Columns are found by their heading, so a tab you
 // rearrange or add columns to still works; Clefwork adds any heading that is missing.
@@ -144,6 +144,9 @@ function clefworkSaveQuizzes_(list) {
   list.slice(0, 200).forEach(function (q) {
     if (!q || !q.qid || !q.code) return;
     var c = q.cls ? clefworkFind_(classes, q.cls) : null;
+    // Moved from another class: it leaves that class's tab.
+    var was = q.moveFrom && q.moveFrom !== q.cls ? clefworkFind_(classes, q.moveFrom) : null;
+    if (was) clefworkRemoveQuiz_(was.tab, q.qid);
     clefworkPutQuiz_(t, q, { 'Class': c ? c.label : (q.cls ? '' : 'One-time') });
     // A quiz in a class is listed on the class's tab too.
     if (c) clefworkPutQuiz_(clefworkTab_(c.tab, 'assignments'), q, {});
@@ -182,6 +185,13 @@ function clefworkPutQuiz_(t, q, more) {
   range.setValues([vals]);
   clefworkLink_(sh, r, col['Open in editor'], 'Open in editor', clefworkUrl_(q.edit));
   clefworkLink_(sh, r, col['Student link'], 'Take it', clefworkUrl_(q.take));
+}
+
+function clefworkRemoveQuiz_(tabName, qid) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(tabName);
+  if (!sh) return;
+  var ids = clefworkColumn_(sh, clefworkHeads_(sh)['Clefwork id']);
+  for (var i = ids.length - 1; i >= 0; i--) if (ids[i] === String(qid)) sh.deleteRow(i + 2);
 }
 
 function clefworkListQuizzes_() {
