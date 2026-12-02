@@ -1,6 +1,6 @@
 # Clefwork
 
-Music theory quizzes that run entirely in the browser — no server, no accounts, nothing stored online.
+Music theory quizzes that run entirely in the browser — no server, no accounts, nothing stored online unless a teacher connects their own Google Drive.
 
 - **Landing page:** [index.html](https://larsenjazz-ctrl.github.io/clefwork/) — choose a tool, or paste report codes and results links to open them in the grade checker. Each teacher tool has an **← All tools** link back here. Old `index.html#grade=…` and `#take=…` links are passed on to the quiz builder.
 - **Teacher app:** [clefwork.html](https://larsenjazz-ctrl.github.io/clefwork/clefwork.html) — build a quiz of the basics (placing and naming notes, scale degrees, intervals, chords, scales and key signatures), share its code or link, and grade the report codes or results links students send back.
@@ -31,6 +31,22 @@ The Intervals tab can ask students to **write** an interval (one note is printed
 ### Your quizzes
 
 Every quiz a teacher builds is kept in **Your quizzes**, in this browser on this computer, and listed on the landing page — most recently changed first, with its tool, size, when it was last changed and when it was last shared. **Open** puts it back in its tool's builder; **Remove** takes it off the list (shared codes and links keep working, and reports still grade). Each builder has **Start a new quiz**, which keeps the quiz you were building in the list, and a **Your quizzes** link back to it. A quiz joins the list the first time it is changed, so opening a tool and leaving it alone adds nothing; drafts saved before the list existed show on the landing page and join it when their tool is next opened. Nothing is stored online: on another computer, paste a quiz's code into **Edit a quiz you already shared**.
+
+### Google Drive
+
+Clefwork has no server, but a teacher can keep their quizzes in a Google Sheet of their own. **Google Drive** (on the landing page, and beside **Your quizzes** in every builder) walks through it once: make a Google Sheet in the Drive folder you want, paste the Clefwork script (`src/drive.gs`, copied from the dialog) into **Extensions → Apps Script**, deploy it as a **Web app** (Execute as: Me · Who has access: Anyone), and paste the web app address back into Clefwork. The script is marked `@OnlyCurrentDoc`, so it can open only that Sheet.
+
+Once connected, every quiz the teacher shares — by copying its code or link, trying it as a student, or setting it up in Canvas — is written to the Sheet's **All quizzes** tab (and to its class's tab, or **One-time use** if it is in no class): title, class, tool, number of questions, when it was first saved and last shared, an **Open in editor** link (`#edit=`) that brings it back into its builder, a **Take it** link for students, and the quiz code. An Analysis quiz's pictures go in its links when they fit. A quiz that can't be saved (offline, Google slow) waits on that computer and goes up next time. **Bring quizzes from Drive into Your quizzes** fills the list on another computer or next year.
+
+The first Clefwork to connect gives the script a random teacher key, kept in that browser; reading or changing anything needs it. Another computer joins with the **connection code** (the address + `#key=…`), shown in the dialog and in the Sheet under **Clefwork → Show connection code**. **Clefwork → Forget the teacher key** disconnects every computer. `node tests/google-drive.js` runs the script against a pretend Sheet and the page's side against it.
+
+### Classes and responses
+
+With Google Drive connected, **Classes** (on the landing page, and the **Class** button in every builder) keeps the teacher's classes in the Sheet, each named by class, term and year ("MUS 121 · Fall 2026"). Terms follow the college calendar: Fall is September to December, Winter January to March, Spring April to June, Summer July and August. Each class gets two tabs: its quizzes, and its students' **Responses**. **Copy to a new term…** makes the class again for another term or year with the same quizzes, their student links pointed at the new class.
+
+In a builder, the **Class** button sets which class the quiz is for, or one-time use. Quiz links shared while connected carry the script's id and the class (`&to=…&cls=…`). When a student finishes, the page sends their name, score, time, results link and report code to the class's Responses tab (one-time quizzes to **One-time · Responses**) and says "Your result has been sent to your teacher." Each report is sent once; a result that can't go waits on the student's device for the next time Clefwork opens there. The script numbers attempts by student name and quiz, keeps the attempt number the student's device recorded beside it, and sorts the tab by quiz, then student, then time. Students can only add a result: reading anything needs the teacher key.
+
+On the landing page, **Your quizzes** can show the classes by **Year → Term → Class**, newest first with this term open, or **By date** as before.
 
 ### Total points
 
