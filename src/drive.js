@@ -10,7 +10,7 @@
   const MQ = (root.MQ = root.MQ || {});
   const KEY = 'clefwork.drive', QUEUE = 'clefwork.drive-queue';
   // The script version this Clefwork expects; an older script still works for what it can do.
-  const WANT_VERSION = 3;
+  const WANT_VERSION = 4;
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
   const del = (k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } };
@@ -326,12 +326,12 @@
         const rows = opts.saveAll ? opts.saveAll() : [];
         if (!rows.length) { say('warn', 'There are no shared quizzes on this computer to save yet. A quiz is saved when you copy its code or link.'); return; }
         say('', 'Saving…');
-        try { await saveQuizzes(rows); say('good', `Saved ${rows.length} quiz${rows.length === 1 ? '' : 'zes'} to the Quizzes tab.`); }
+        try { await saveQuizzes(rows); say('good', `Saved ${rows.length} quiz${rows.length === 1 ? '' : 'zes'} to the All quizzes tab.`); }
         catch (e) { say('bad', why(e), ' They will be saved next time Clefwork reaches your Sheet.'); }
       }));
       const importBtn = el('button', { type: 'button', class: 'btn' }, 'Bring quizzes from Drive into Your quizzes');
       importBtn.addEventListener('click', busy(importBtn, async () => {
-        say('', 'Reading the Quizzes tab…');
+        say('', 'Reading the All quizzes tab…');
         try {
           const rows = await listQuizzes();
           const n = importQuizzes(rows);
@@ -344,7 +344,7 @@
       const old = c.version && c.version < WANT_VERSION;
       return [
         el('p', null, 'Connected to ', sheet, '.'),
-        el('p', { class: 'help' }, 'Every quiz you share (by copying its code or link, or setting it up in Canvas) is added to the ', el('b', null, 'Quizzes'), ' tab, with an ', el('b', null, 'Open in editor'), ' link that brings it back into its builder and a link for students.'),
+        el('p', { class: 'help' }, 'Every quiz you share (by copying its code or link, or setting it up in Canvas) is added to the ', el('b', null, 'All quizzes'), ' tab (and to its class’s tab, or One-time use), with an ', el('b', null, 'Open in editor'), ' link that brings it back into its builder and a link for students.'),
         old ? el('p', { class: 'ex-status is-warn' }, 'Your Sheet has an older Clefwork script. Copy the script again, paste it over the old one in Apps Script, then Deploy → Manage deployments → edit (pencil) → Version: New version → Deploy.') : null,
         waiting ? el('p', { class: 'ex-status is-warn' }, `${waiting} quiz${waiting === 1 ? ' is' : 'zes are'} waiting to be saved: Google didn’t answer last time.`) : null,
         el('div', { class: 'btn-row' }, saveBtn, importBtn),

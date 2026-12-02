@@ -399,14 +399,14 @@
         h('h2', { id: 'mc-title' }, `Move or copy “${e.title || 'Untitled quiz'}”?`),
         h('p', null, `It is in ${fromL}${from ? '' : ' (no class)'} now.`),
         h('ul', { class: 'mc-list' },
-          h('li', null, h('b', null, 'Move'), `: it goes to ${toL}${from ? ` and leaves ${fromL}` : ''} in your Sheet.`),
+          h('li', null, h('b', null, 'Move'), `: it goes to ${toL} and leaves ${from ? fromL : 'the One-time use tab'} in your Sheet.`),
           h('li', null, h('b', null, 'Make a copy'), `: ${fromL} keeps it, and a copy for ${toL} opens here.`)),
         h('p', { class: 'help' }, `Students who already have its link still send results to ${fromL}. Share the link again for ${toL}.`),
         h('div', { class: 'btn-row' },
           h('button', { type: 'button', class: 'btn btn-primary', onclick: () => {
             S.cfg.cls = to;
             saveDraft();
-            driveSave([Object.assign({}, savedQuiz(S.cfg.qid), { moveFrom: from })]);
+            driveSave([Object.assign({}, savedQuiz(S.cfg.qid), { moveFrom: from || 'one-time' })]);
             done({ current: to, msg: `Moved to ${toL}.` });
           } }, 'Move'),
           h('button', { type: 'button', class: 'btn', onclick: () => {

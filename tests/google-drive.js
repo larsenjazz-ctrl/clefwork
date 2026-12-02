@@ -23,6 +23,7 @@ function makeSheet(name) {
     getLastColumn: () => cells.reduce((m, row) => Math.max(m, (row || []).reduce((n, v, i) => (v !== '' && v != null ? i + 1 : n), 0)), 0),
     setFrozenRows() {}, setColumnWidth() {},
     deleteRow: (r) => { cells.splice(r - 1, 1); },
+    moveColumns: (range, dest) => { const c = range.getColumn(); cells.forEach((row) => { if (!row) return; const v = row.splice(c - 1, 1)[0]; row.splice(dest - 1, 0, v); }); },
     getRange(r, c, nr, nc) {
       nr = nr || 1; nc = nc || 1;
       const at = (i, j) => { cells[r - 1 + i] = cells[r - 1 + i] || []; return cells[r - 1 + i]; };
@@ -32,7 +33,7 @@ function makeSheet(name) {
         setValues: (vals) => vals.forEach((row, i) => row.forEach((v, j) => { at(i)[c - 1 + j] = v; })),
         setValue: (v) => { at(0)[c - 1] = v; },
         setRichTextValue: (rt) => { at(0)[c - 1] = rt.text; links[r + ',' + c] = rt.url; },
-        setFontWeight() {},
+        setFontWeight() {}, getColumn: () => c,
         sort: (specs) => {
           const rows = cells.slice(r - 1, r - 1 + nr);
           const key = (row, c0) => { const v = row[c0 - 1]; return v instanceof Date ? v.getTime() : v == null ? '' : v; };
@@ -121,7 +122,7 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     assert.strictEqual(c.sheetName, 'Clefwork');
     assert.strictEqual(script.props.TEACHER_KEY, c.key);
     assert.strictEqual(script.props.WEB_APP_URL, URL1);
-    assert.deepStrictEqual(script.ss.sheets.map((s) => s.name), ['Quizzes', 'Classes'], 'the empty Sheet1 became Quizzes');
+    assert.deepStrictEqual(script.ss.sheets.map((s) => s.name), ['All quizzes', 'Classes'], 'the empty Sheet1 became All quizzes');
     // A second computer pasting only the address can't take over.
     const b = loadClient(script);
     await assert.rejects(b.drive.connect(URL1), (e) => e.code === 'taken');
@@ -150,7 +151,7 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     assert.strictEqual(row.take, 'https://example.github.io/clefwork/take.html#take=ABCDE12345&to=AKfycbzTESTtestTESTtest1234567890', 'a one-time quiz still sends results');
     await drive.saveQuizzes([row]);
     await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { title: 'Unit 3 (fixed)', code: 'ABCDE99999', shared: Date.UTC(2026, 8, 3) }), '')]);
-    const sh = script.ss.getSheetByName('Quizzes');
+    const sh = script.ss.getSheetByName('All quizzes');
     assert.strictEqual(sh.getLastRow(), 2, 'one row for the quiz');
     const head = sh.cells[0];
     const cell = (name) => sh.cells[1][head.indexOf(name)];
@@ -169,7 +170,7 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     const { drive } = loadClient(script);
     await drive.connect(URL1);
     await drive.saveQuizzes([drive.quizRow({ qid: 'f', title: '=IMPORTXML("x")', code: 'AAAAA', page: 'clefwork.html' }, '')]);
-    const sh = script.ss.getSheetByName('Quizzes');
+    const sh = script.ss.getSheetByName('All quizzes');
     assert.strictEqual(sh.cells[1][0], '\'=IMPORTXML("x")');
   });
 
@@ -183,7 +184,7 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     win.online = true;
     assert.strictEqual(await drive.flush(), 1);
     assert.ok(!storage['clefwork.drive-queue']);
-    assert.strictEqual(script.ss.getSheetByName('Quizzes').getLastRow(), 2);
+    assert.strictEqual(script.ss.getSheetByName('All quizzes').getLastRow(), 2);
   });
 
   await check('Analysis pictures go in the links when they fit, and say so when not', () => {
@@ -252,11 +253,31 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     assert.strictEqual(list.length, 1);
     assert.strictEqual(list[0].quizzes.length, 1);
     assert.strictEqual(list[0].quizzes[0].title, 'Intervals');
-    const qs = script.ss.getSheetByName('Quizzes');
+    const qs = script.ss.getSheetByName('All quizzes');
     assert.strictEqual(qs.cells[1][qs.cells[0].indexOf('Class')], 'MUS 121 · Fall 2026');
     // A one-time quiz says so.
     await drive.saveQuizzes([drive.quizRow({ qid: 'q2', title: 'Pop quiz', code: 'PPPPP', page: 'clefwork.html' }, '')]);
-    assert.strictEqual(qs.cells[2][qs.cells[0].indexOf('Class')], 'One-time');
+    assert.strictEqual(qs.cells[2][qs.cells[0].indexOf('Class')], 'One-time use');
+    assert.strictEqual(qs.cells[0][1], 'Class', 'Class sits next to Title');
+    assert.strictEqual(script.ss.getSheetByName('One-time use').getLastRow(), 2, 'listed on One-time use');
+  });
+
+  await check('an older Sheet\'s Quizzes tab becomes All quizzes, with Class next to Title', async () => {
+    const script = loadScript();
+    const old = script.ss.sheets[0];
+    old.setName('Quizzes');
+    const heads = ['Title', 'Tool', 'Questions', 'First saved', 'Last shared', 'Open in editor', 'Student link', 'Quiz code', 'Pictures', 'Clefwork id', 'Editor address', 'Class', 'Student address'];
+    old.getRange(1, 1, 1, heads.length).setValues([heads]);
+    old.getRange(2, 1, 1, heads.length).setValues([heads.map((h) => (h === 'Title' ? 'Old quiz' : h === 'Class' ? 'One-time' : h === 'Clefwork id' ? 'old1' : h === 'Quiz code' ? 'OOOOO' : ''))]);
+    const { drive } = loadClient(script);
+    await drive.connect(URL1);
+    assert.ok(!script.ss.getSheetByName('Quizzes'));
+    const all = script.ss.getSheetByName('All quizzes');
+    assert.strictEqual(all, old);
+    assert.deepStrictEqual(all.cells[0].slice(0, 3), ['Title', 'Class', 'Tool']);
+    assert.deepStrictEqual([all.cells[1][0], all.cells[1][1]], ['Old quiz', 'One-time']);
+    const list = await drive.listQuizzes();
+    assert.strictEqual(list[0].qid, 'old1');
   });
 
   await check('a quiz moved to another class leaves the old class\'s tab', async () => {
@@ -267,14 +288,17 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     const b = await drive.addClass('MUS 122', 'Fall', 2026);
     const q = { qid: 'q1', title: 'Intervals', code: 'IIIII', page: 'clefwork.html' };
     await drive.saveQuizzes([drive.quizRow(q, '')]);                       // one-time
-    await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { cls: a.id, moveFrom: '' }), '')]);
+    const one = script.ss.getSheetByName('One-time use');
+    assert.strictEqual(one.getLastRow(), 2, 'on One-time use');
+    await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { cls: a.id, moveFrom: 'one-time' }), '')]);
+    assert.strictEqual(one.getLastRow(), 1, 'gone from One-time use');
     await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { cls: b.id, moveFrom: a.id }), '')]);
     const list = await drive.refreshClasses();
     const by = (id) => list.find((c) => c.id === id);
     assert.strictEqual(by(a.id).quizzes.length, 0, 'gone from MUS 121');
     assert.strictEqual(by(b.id).quizzes.length, 1, 'in MUS 122');
-    const qs = script.ss.getSheetByName('Quizzes');
-    assert.strictEqual(qs.getLastRow(), 2, 'still one row in Quizzes');
+    const qs = script.ss.getSheetByName('All quizzes');
+    assert.strictEqual(qs.getLastRow(), 2, 'still one row in All quizzes');
     assert.strictEqual(qs.cells[1][qs.cells[0].indexOf('Class')], 'MUS 122 · Fall 2026');
     // A copy is its own quiz in the other class; the original stays.
     await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { qid: 'q1copy', cls: a.id }), '')]);

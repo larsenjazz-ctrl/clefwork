@@ -10,13 +10,16 @@
  * key to yourself: Clefwork shows it as part of a "connection code" for your other computers.
  * Without the key, the one thing anyone can do is add a student's result to a Responses tab.
  *
- * Tabs: Quizzes (every quiz you share), Classes (one row per class), and for each class a tab of
- * its quizzes ("MUS 121 · Fall 2026") and a tab of its students' results ("MUS 121 · Fall 2026 ·
- * Responses"). Results from quizzes not in a class go to "One-time · Responses".
+ * Tabs: All quizzes (every quiz you share, with its class), Classes (one row per class), and for
+ * each class a tab of its quizzes ("MUS 121 · Fall 2026") and a tab of its students' results
+ * ("MUS 121 · Fall 2026 · Responses"). Quizzes in no class are listed on "One-time use", and their
+ * results go to "One-time · Responses". A quiz moved to another class leaves its old tab.
  *
  * @OnlyCurrentDoc
  */
-var CLEFWORK_SCRIPT_VERSION = 3;
+var CLEFWORK_SCRIPT_VERSION = 4;
+var CLEFWORK_ALL = 'All quizzes';      // every quiz you share, with its class
+var CLEFWORK_ONE_TIME = 'One-time use'; // quizzes in no class, like a class's own tab
 
 // Each kind of tab: its columns, in order. Columns are found by their heading, so a tab you
 // rearrange or add columns to still works; Clefwork adds any heading that is missing.
@@ -54,7 +57,7 @@ function onOpen() {
 
 // Run once from the editor (or the Clefwork menu): asks Google for permission and makes the tabs.
 function clefworkSetup() {
-  clefworkTab_('Quizzes', 'quizzes');
+  clefworkAll_();
   clefworkTab_('Classes', 'classes');
   try {
     SpreadsheetApp.getUi().alert('Clefwork',
@@ -118,7 +121,7 @@ function clefworkHandle_(req) {
     }
     if (given !== key) return { ok: false, error: 'taken' };
     if (req.url && /^https:\/\/script\.google\.com\//.test(req.url)) props.setProperty('WEB_APP_URL', String(req.url));
-    clefworkTab_('Quizzes', 'quizzes');
+    clefworkAll_();
     clefworkTab_('Classes', 'classes');
     var ss = SpreadsheetApp.getActive();
     return { ok: true, version: v, sheetName: ss.getName(), sheetUrl: ss.getUrl() };
@@ -138,18 +141,22 @@ function clefworkHandle_(req) {
 
 // ---------- Quizzes ----------
 function clefworkSaveQuizzes_(list) {
-  var t = clefworkTab_('Quizzes', 'quizzes');
+  var t = clefworkAll_();
   var classes = clefworkClasses_();
   var saved = 0;
   list.slice(0, 200).forEach(function (q) {
     if (!q || !q.qid || !q.code) return;
     var c = q.cls ? clefworkFind_(classes, q.cls) : null;
-    // Moved from another class: it leaves that class's tab.
-    var was = q.moveFrom && q.moveFrom !== q.cls ? clefworkFind_(classes, q.moveFrom) : null;
-    if (was) clefworkRemoveQuiz_(was.tab, q.qid);
-    clefworkPutQuiz_(t, q, { 'Class': c ? c.label : (q.cls ? '' : 'One-time') });
-    // A quiz in a class is listed on the class's tab too.
+    // Moved: it leaves its old class's tab, or the One-time use tab ("one-time").
+    var from = String(q.moveFrom || '');
+    if (from && from !== (q.cls || 'one-time')) {
+      var was = from === 'one-time' ? { tab: CLEFWORK_ONE_TIME } : clefworkFind_(classes, from);
+      if (was) clefworkRemoveQuiz_(was.tab, q.qid);
+    }
+    clefworkPutQuiz_(t, q, { 'Class': c ? c.label : (q.cls ? '' : CLEFWORK_ONE_TIME) });
+    // It is listed on its class's tab too, or on One-time use.
     if (c) clefworkPutQuiz_(clefworkTab_(c.tab, 'assignments'), q, {});
+    else if (!q.cls) clefworkPutQuiz_(clefworkTab_(CLEFWORK_ONE_TIME, 'assignments'), q, {});
     saved++;
   });
   return { ok: true, saved: saved, version: CLEFWORK_SCRIPT_VERSION };
@@ -195,7 +202,7 @@ function clefworkRemoveQuiz_(tabName, qid) {
 }
 
 function clefworkListQuizzes_() {
-  var t = clefworkTab_('Quizzes', 'quizzes');
+  var t = clefworkAll_();
   var out = clefworkRows_(t).map(function (row) { return clefworkQuizOf_(row); }).filter(function (q) { return q.code; });
   return { ok: true, quizzes: out, version: CLEFWORK_SCRIPT_VERSION };
 }
@@ -346,6 +353,20 @@ function clefworkAddResult_(req) {
 
 // ---------- helpers ----------
 // The tab called `name` (made if missing) with the columns of CLEFWORK_SPECS[kind]: {sheet, col: heading → column}.
+// The All quizzes tab. A Sheet set up by an older script calls it "Quizzes", with its Class column
+// added at the far right: it is renamed, and Class moves next to Title.
+function clefworkAll_() {
+  var ss = SpreadsheetApp.getActive();
+  var old = ss.getSheetByName('Quizzes');
+  if (old && !ss.getSheetByName(CLEFWORK_ALL)) old.setName(CLEFWORK_ALL);
+  var t = clefworkTab_(CLEFWORK_ALL, 'quizzes');
+  if (t.col['Class'] && t.col['Class'] !== 2 && t.col['Title'] === 1) {
+    t.sheet.moveColumns(t.sheet.getRange(1, t.col['Class']), 2);
+    t.col = clefworkHeads_(t.sheet);
+  }
+  return t;
+}
+
 function clefworkTab_(name, kind) {
   var spec = CLEFWORK_SPECS[kind];
   var ss = SpreadsheetApp.getActive();
