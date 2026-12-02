@@ -149,7 +149,9 @@
   // Served from this computer (a test before publishing), links stay on this computer instead.
   const LOCAL = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const SITE = LOCAL ? location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') : (window.CLEFWORK_BASE || '').replace(/[^/]*$/, '');
-  const quizLink = (code) => (SITE ? SITE + 'student.html#take=' + withScore(code) : '');
+  const quizLink = (code) => (SITE ? SITE + 'student.html#take=' + withScore(code) + sendTail(code) : '');
+  // Google Drive: a link to the quiz in the builder also says where students' results go (src/drive.js).
+  const sendTail = (code) => (!STUDENT && MODE !== 'canvas' && MODE !== 'results' && MQ.drive && S.cfg && S.code && MQ.normalize(code) === MQ.normalize(S.code) ? MQ.drive.sendTail(S.cfg.cls) : '');
   // The Canvas edition: a page that only takes the quiz, and a results page that stands alone.
   const MODE = window.CLEFWORK_MODE || '';
   const KEYS = MODE === 'keys';                      // Clefwork Keys: the piano and note-name app
@@ -170,7 +172,7 @@
     if (!(ANALYSIS && S.code && base === MQ.normalize(S.code))) return base;
     return base + MQ.analysisScores(S.cfg.analysis).map((sc, k) => { const d = sc.img && scoreData(sc.img.hash); return d ? `&img${k ? k + 1 : ''}=${d}` : ''; }).join('');
   };
-  const canvasLink = (code) => (SITE ? SITE + 'take.html#take=' + withScore(code) : '');
+  const canvasLink = (code) => (SITE ? SITE + 'take.html#take=' + withScore(code) + sendTail(code) : '');
   const resultsLink = (report, quiz) => (SITE
     ? SITE + 'results.html#r=' + MQ.normalize(report) + (quiz ? '&q=' + MQ.normalize(quiz) : '') : '');
   const gradeLink = (report, quiz) => (SITE ? SITE + 'clefwork.html#grade=' + MQ.normalize(report) + (quiz ? '&q=' + MQ.normalize(quiz) : '') : '');
@@ -363,13 +365,33 @@
   const drivePics = (q) => (ANALYSIS && S.cfg && q.qid === S.cfg.qid && q.code ? withScore(q.code).slice(MQ.normalize(q.code).length) : '');
   function driveSave(list) {
     if (!OWN_QUIZZES || !MQ.drive || !MQ.drive.connected()) return Promise.resolve(0);
-    const rows = list.filter((q) => q && q.qid && q.code).map((q) => MQ.drive.quizRow(q, drivePics(q)));
+    const rows = list.filter((q) => q && q.qid && q.code).map((q) => MQ.drive.quizRow(Object.assign({}, q, { cls: (q.cfg && q.cfg.cls) || '' }), drivePics(q)));
     return rows.length ? MQ.drive.saveQuizzes(rows).catch(() => 0) : Promise.resolve(0);
+  }
+  // Classes: the quiz in the builder belongs to one class, or is for one-time use. Its links then send
+  // students' results to that class's Responses tab.
+  function openClasses() {
+    MQ.drive.openClasses({
+      toast,
+      current: S.cfg.cls || '',
+      onPick: (id) => {
+        S.cfg.cls = id;
+        saveDraft();
+        const e = savedQuiz(S.cfg.qid);
+        if (e && e.code && e.shared) driveSave([e]);
+      },
+      onClose: () => { if (S.view === 'build') go('build'); },
+    });
+  }
+  function classButton() {
+    const c = S.cfg.cls && MQ.drive.classById(S.cfg.cls);
+    const label = !MQ.drive.connected() ? 'Classes' : c ? 'Class: ' + c.name + ' · ' + c.term + ' ' + c.year : S.cfg.cls ? 'Class: (not found)' : 'Class: one-time use';
+    return h('button', { type: 'button', class: 'btn btn-quiet sm class-btn', onclick: openClasses, title: 'Choose the class this quiz is for. Students’ results go to that class’s Responses tab.' }, label);
   }
   function openDrive() {
     MQ.drive.openDialog({
       toast,
-      saveAll: () => (store.get('quizzes', []) || []).filter((q) => q.code && q.shared).map((q) => MQ.drive.quizRow(q, drivePics(q))),
+      saveAll: () => (store.get('quizzes', []) || []).filter((q) => q.code && q.shared).map((q) => MQ.drive.quizRow(Object.assign({}, q, { cls: (q.cfg && q.cfg.cls) || '' }), drivePics(q))),
       onClose: () => { if (S.view === 'build') go('build'); },
     });
   }
@@ -1474,7 +1496,8 @@
         h('a', { class: 'btn btn-quiet sm', href: HOME + '#quizzes' }, 'Your quizzes'),
         MQ.drive ? h('button', { type: 'button', class: 'btn btn-quiet sm drive-btn' + (MQ.drive.connected() ? ' is-on' : ''), onclick: openDrive,
           title: MQ.drive.connected() ? 'Your quizzes are saved to your Clefwork Sheet in Google Drive' : 'Keep your quizzes in a Google Sheet in your Drive' },
-        MQ.drive.connected() ? 'Google Drive ✓' : 'Google Drive') : null),
+        MQ.drive.connected() ? 'Google Drive ✓' : 'Google Drive') : null,
+        MQ.drive ? classButton() : null),
       STUDENT ? null : editQuizBox(),
       KEYS ? keysPresets(cfg) : GRAPH ? graphPresets(cfg) : TERMS ? termPresets(cfg) : ANALYSIS || DICTATION || SING || VOICE || HARMONY ? null : h('div', { class: 'presets' }, h('span', { class: 'mini-label' }, STUDENT ? 'Presets' : 'Or start from a preset'),
         h('div', { class: 'preset-row' }, MQ.PRESETS.map((p) => h('button', { type: 'button', class: 'btn btn-quiet sm', onclick: () => {
@@ -2464,12 +2487,12 @@
     const code = named.take || named.edit || named.q || (bits[0].includes('=') ? '' : bits[0]);
     const imgs = [named.img || ''].concat([2, 3, 4, 5, 6].map((k) => named['img' + k] || ''));
     while (imgs.length && !imgs[imgs.length - 1]) imgs.pop();
-    return { code: String(code || '').trim(), imgs };
+    return { code: String(code || '').trim(), imgs, cls: /^[a-z0-9]{4,20}$/.test(named.cls || '') ? named.cls : '' };
   }
   // Reads the code, keeps any pictures it brought, and puts its settings in the builder.
   // Returns the message to show; `ok` means the draft was replaced.
   function loadForEdit(text) {
-    const { code, imgs } = quizCodeIn(text);
+    const { code, imgs, cls } = quizCodeIn(text);
     if (!code) return { msg: 'Paste a quiz code, or a link to the quiz.', tone: 'bad' };
     let cfg;
     try { cfg = MQ.decodeQuiz(code); } catch (e) { return { msg: e.message || 'That code didn’t work.', tone: 'bad' }; }
@@ -2493,6 +2516,8 @@
     // new entry, so later work on the saved one isn't overwritten.
     const was0 = (store.get('quizzes', []) || []).find((q) => q.mode === MODE && q.code && q.code === MQ.normalize(code) && q.updated <= (q.shared || 0) + 1000);
     fresh.qid = was0 ? was0.qid : newQid();
+    // The class it was filed under in Google Drive, if the link says (an #edit= link from the Sheet).
+    if (cls) fresh.cls = cls; else if (was0 && was0.cfg && was0.cfg.cls) fresh.cls = was0.cfg.cls;
     S.cfg = fresh;
     S.pvIdx = 0; S.pvShow = false; S.pvResp = null;
     if (ANALYSIS) {
@@ -3081,6 +3106,27 @@
       h('p', { class: 'lede' }, 'Clefwork has your name and which melodies you were given. Hand in your recordings the way your teacher asked, and send this with them.'),
     ];
   }
+  // Google Drive: a quiz from a link that says where results go sends this report to the teacher's
+  // Sheet once, and says so. If it can't, the student hands in their code or link as always.
+  function driveNotice(t, rep, st) {
+    const dest = MQ.drive && !t.preview && t.reportCode && (store.get('send-dest', {}) || {})[MQ.normalize(t.code)];
+    if (!dest) return null;
+    const line = h('p', { class: 'drive-sent', role: 'status' });
+    const show = (tone, text) => { line.className = 'drive-sent' + (tone ? ' is-' + tone : ''); line.textContent = text; };
+    const done = MQ.drive.resultSent(MQ.normalize(t.reportCode));
+    const sentText = (d) => 'Your result has been sent to your teacher' + (d && d.attempt > 1 ? ` (attempt ${d.attempt}).` : '.');
+    if (done) { show('good', sentText(done)); return line; }
+    const outOf = quizTotal(t.cfg) || st.n;
+    const score = quizTotal(t.cfg) ? canvasScore(st.points, st.n, outOf) : st.points;
+    show('', 'Sending your result to your teacher…');
+    MQ.drive.sendResult(dest.to, {
+      name: t.name, quizId: MQ.quizId(t.code), quizTitle: t.cfg.title || '', cls: dest.cls,
+      score, outOf, time: fmtDur(rep.totalSec), deviceAttempt: rep.attempt || 1,
+      report: MQ.normalize(t.reportCode), link: resultsLink(t.reportCode, t.code),
+    }).then((d) => show('good', sentText(d)))
+      .catch(() => show('warn', 'Your result couldn’t be sent to your teacher just now. Clefwork will try again next time you open it on this device — hand in your results as usual too.'));
+    return line;
+  }
   function takeDone(main) {
     const t = S.take;
     if (t.practice) return practiceDone(main);
@@ -3092,6 +3138,7 @@
     const mail = `mailto:?subject=${encodeURIComponent('Quiz report: ' + (t.cfg.title || 'Music quiz') + ' — ' + t.name)}&body=${encodeURIComponent(body)}`;
     const review = t.cfg.flags.feedback || t.cfg.flags.answers;
     if (MODE === 'canvas') return canvasDone(main, t, rep, st, review);
+    const sentToDrive = !!(MQ.drive && !t.preview && (store.get('send-dest', {}) || {})[MQ.normalize(t.code)]);
     main.append(h('div', { class: 'take done' },
       h('section', { class: 'card stage done-hero' },
         h('div', { class: 'eyebrow' }, t.preview ? 'Preview finished' : 'Submitted'),
@@ -3099,6 +3146,7 @@
           : h('div', { class: 'score-line' },
             h('div', { class: 'score-big' }, fmtPts(st.points), h('span', null, '/' + st.n)),
             h('div', { class: 'score-meta' }, h('strong', null, Math.round(st.pct) + '%'), h('span', null, `${scoreNote(st)} · ${fmtDur(rep.totalSec)}`))),
+        driveNotice(t, rep, st),
         h('h2', { class: 'report-h' }, `Send this report code to ${teacher}`),
         h('output', { class: 'code code-lg', id: 'report-code' }, t.reportCode),
         h('div', { class: 'btn-row' },
@@ -3107,7 +3155,7 @@
           h('a', { class: 'btn', href: mail, target: '_blank', rel: 'noopener' }, 'Email it')),
         retakeBlock(t),
         h('p', { class: 'fine' }, SITE
-          ? 'Send the code, or the results link, which opens your results on their own page. Nothing was uploaded — reopen this tab on the same device if you lose it.'
+          ? (sentToDrive ? 'Send the code or the results link too, if your teacher asked for it. Reopen this tab on the same device if you lose it.' : 'Send the code, or the results link, which opens your results on their own page. Nothing was uploaded — reopen this tab on the same device if you lose it.')
           : 'The code contains your name, score and results. Nothing was uploaded — if you lose this code, you can reopen this tab on the same device to see it again.')),
       h('section', { class: 'card' }, h('h3', { class: 'card-title' }, 'How you did'), typeBars(st, rep, t.qs), questionTable(rep, review ? t : null)),
       doneAnswers(t, rep),
@@ -3142,6 +3190,7 @@
             h('div', { class: 'score-big' }, fmtPts(st.points), h('span', null, '/' + st.n)),
             h('div', { class: 'score-meta' }, h('strong', null, Math.round(st.pct) + '%'),
               h('span', null, scaled != null ? `${fmtPts(scaled)} of ${outOf} points` : `${scoreNote(st)} · ${fmtDur(rep.totalSec)}`))),
+        driveNotice(t, rep, st),
         h('h2', { class: 'report-h' }, 'Now hand it in on Canvas'),
         sung ? h('ol', { class: 'cv-steps' },
           h('li', null, 'Press ', h('b', null, 'Copy results link'), '.'),
@@ -8646,13 +8695,14 @@
   }
   function init() {
     if (OWN_QUIZZES) {
-      const op = hashText().match(/^open=([0-9a-z]+)$/);
+      const op = hashText().match(/^open=([0-9a-z]+)(?:&cls=([a-z0-9]{4,20}))?$/);
       const e = op && savedQuiz(op[1]);
-      if (e && e.mode !== MODE) { location.replace(e.page + '#open=' + e.qid); return; }
-      if (e) {
+      if (e && e.mode !== MODE) { location.replace(e.page + '#open=' + e.qid + (op[2] ? '&cls=' + op[2] : '')); return; }
+      if (e && e.cfg) {
         if (!(S.cfg.qid && S.cfg.qid === e.qid)) store.set(DRAFT + '-back', S.cfg);
         S.cfg = loadDraft(JSON.parse(JSON.stringify(e.cfg)));
         S.cfg.qid = e.qid;
+        if (op[2]) S.cfg.cls = op[2];            // opened from a class on the landing page
         store.set(DRAFT, S.cfg);
         S.openMsg = `Opened “${e.title || 'Untitled quiz'}”`;
         try { history.replaceState(null, '', '#build'); } catch (err) { /* sandboxed */ }
@@ -8819,6 +8869,14 @@
       const extra = {};
       more.forEach((kv) => { const i = kv.indexOf('='); if (i > 0) extra[kv.slice(0, i)] = kv.slice(i + 1); });
       const clean = codePart.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+      // Google Drive: where this quiz's results go (&to= the teacher's web app, &cls= the class).
+      if (extra.to && MQ.drive && MQ.drive.destUrl(extra.to)) {
+        const dest = store.get('send-dest', {}) || {};
+        dest[clean] = { to: extra.to, cls: /^[a-z0-9]{4,20}$/.test(extra.cls || '') ? extra.cls : '' };
+        const keys = Object.keys(dest);
+        if (keys.length > 50) delete dest[keys[0]];
+        store.set('send-dest', dest);
+      }
       const moreImgs = [2, 3, 4, 5, 6].map((k) => extra['img' + k] || '');
       while (moreImgs.length && !moreImgs[moreImgs.length - 1]) moreImgs.pop();
       // The quiz in the link — carried on where it was left on this device, or opened fresh.

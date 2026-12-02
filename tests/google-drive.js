@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+let gidN = 0;
 const assert = require('assert');
 
 let passed = 0;
@@ -16,7 +17,7 @@ function makeSheet(name) {
   const cells = [];   // cells[r][c], 0-based
   const links = {};
   const sh = {
-    name,
+    name, gid: gidN++, getSheetId: () => sh.gid,
     getName: () => sh.name, setName: (n) => { sh.name = n; },
     getLastRow: () => { for (let r = cells.length - 1; r >= 0; r--) if ((cells[r] || []).some((v) => v !== '' && v != null)) return r + 1; return 0; },
     getLastColumn: () => cells.reduce((m, row) => Math.max(m, (row || []).reduce((n, v, i) => (v !== '' && v != null ? i + 1 : n), 0)), 0),
@@ -31,6 +32,12 @@ function makeSheet(name) {
         setValue: (v) => { at(0)[c - 1] = v; },
         setRichTextValue: (rt) => { at(0)[c - 1] = rt.text; links[r + ',' + c] = rt.url; },
         setFontWeight() {},
+        sort: (specs) => {
+          const rows = cells.slice(r - 1, r - 1 + nr);
+          const key = (row, c0) => { const v = row[c0 - 1]; return v instanceof Date ? v.getTime() : v == null ? '' : v; };
+          rows.sort((a, b) => { for (const sp of specs) { const x = key(a, sp.column), y = key(b, sp.column); if (x < y) return sp.ascending ? -1 : 1; if (x > y) return sp.ascending ? 1 : -1; } return 0; });
+          rows.forEach((row, i) => { cells[r - 1 + i] = row; });
+        },
       };
     },
     cells, links,
@@ -113,7 +120,7 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     assert.strictEqual(c.sheetName, 'Clefwork');
     assert.strictEqual(script.props.TEACHER_KEY, c.key);
     assert.strictEqual(script.props.WEB_APP_URL, URL1);
-    assert.deepStrictEqual(script.ss.sheets.map((s) => s.name), ['Quizzes'], 'the empty Sheet1 became Quizzes');
+    assert.deepStrictEqual(script.ss.sheets.map((s) => s.name), ['Quizzes', 'Classes'], 'the empty Sheet1 became Quizzes');
     // A second computer pasting only the address can't take over.
     const b = loadClient(script);
     await assert.rejects(b.drive.connect(URL1), (e) => e.code === 'taken');
@@ -139,7 +146,7 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     const q = { qid: 'q1', title: 'Unit 3 note reading', tool: 'Clefwork', page: 'clefwork.html', mode: '', count: 12, created: Date.UTC(2026, 8, 1), shared: Date.UTC(2026, 8, 2), code: 'ABCDE12345' };
     const row = drive.quizRow(q, '');
     assert.strictEqual(row.edit, 'https://example.github.io/clefwork/clefwork.html#edit=ABCDE12345');
-    assert.strictEqual(row.take, 'https://example.github.io/clefwork/take.html#take=ABCDE12345');
+    assert.strictEqual(row.take, 'https://example.github.io/clefwork/take.html#take=ABCDE12345&to=AKfycbzTESTtestTESTtest1234567890', 'a one-time quiz still sends results');
     await drive.saveQuizzes([row]);
     await drive.saveQuizzes([drive.quizRow(Object.assign({}, q, { title: 'Unit 3 (fixed)', code: 'ABCDE99999', shared: Date.UTC(2026, 8, 3) }), '')]);
     const sh = script.ss.getSheetByName('Quizzes');
@@ -210,6 +217,108 @@ const URL1 = 'https://script.google.com/macros/s/AKfycbzTESTtestTESTtest12345678
     assert.strictEqual(keys.code, 'KKKKK');
     assert.strictEqual(keys.updated, keys.shared, 'opening it reuses this entry');
     assert.strictEqual(b.drive.importQuizzes(await b.drive.listQuizzes()), 0);
+  });
+
+  await check('terms follow the college calendar', () => {
+    const { drive } = loadClient(loadScript());
+    const t = (y, m) => { const r = drive.termOf(new Date(y, m, 15)); return r.term + ' ' + r.year; };
+    assert.strictEqual(t(2026, 0), 'Winter 2026');
+    assert.strictEqual(t(2026, 2), 'Winter 2026');
+    assert.strictEqual(t(2026, 3), 'Spring 2026');
+    assert.strictEqual(t(2026, 5), 'Spring 2026');
+    assert.strictEqual(t(2026, 6), 'Summer 2026');
+    assert.strictEqual(t(2026, 7), 'Summer 2026');
+    assert.strictEqual(t(2026, 8), 'Fall 2026');
+    assert.strictEqual(t(2026, 11), 'Fall 2026');
+    const order = drive.sortClasses([{ name: 'A', term: 'Winter', year: 2026 }, { name: 'B', term: 'Fall', year: 2025 }, { name: 'C', term: 'Fall', year: 2026 }, { name: 'D', term: 'Summer', year: 2026 }]).map((c) => c.name).join('');
+    assert.strictEqual(order, 'CDAB', 'newest term first');
+  });
+
+  await check('a class gets its own quizzes tab and responses tab, and quizzes shared to it land there', async () => {
+    const script = loadScript();
+    const { drive } = loadClient(script);
+    await drive.connect(URL1);
+    const c = await drive.addClass('MUS 121', 'Fall', 2026);
+    assert.strictEqual(c.label, 'MUS 121 · Fall 2026');
+    assert.ok(script.ss.getSheetByName('MUS 121 · Fall 2026'));
+    assert.ok(script.ss.getSheetByName('MUS 121 · Fall 2026 · Responses'));
+    await assert.rejects(drive.addClass('mus 121', 'Fall', 2026), (e) => e.code === 'exists');
+    const row = drive.quizRow({ qid: 'q1', title: 'Intervals', tool: 'Clefwork', page: 'clefwork.html', code: 'IIIII', cls: c.id }, '');
+    assert.ok(row.take.endsWith('&to=AKfycbzTESTtestTESTtest1234567890&cls=' + c.id), row.take);
+    assert.ok(row.edit.endsWith('#edit=IIIII&cls=' + c.id));
+    await drive.saveQuizzes([row]);
+    const list = await drive.refreshClasses();
+    assert.strictEqual(list.length, 1);
+    assert.strictEqual(list[0].quizzes.length, 1);
+    assert.strictEqual(list[0].quizzes[0].title, 'Intervals');
+    const qs = script.ss.getSheetByName('Quizzes');
+    assert.strictEqual(qs.cells[1][qs.cells[0].indexOf('Class')], 'MUS 121 · Fall 2026');
+    // A one-time quiz says so.
+    await drive.saveQuizzes([drive.quizRow({ qid: 'q2', title: 'Pop quiz', code: 'PPPPP', page: 'clefwork.html' }, '')]);
+    assert.strictEqual(qs.cells[2][qs.cells[0].indexOf('Class')], 'One-time');
+  });
+
+  await check('copying a class to a new term copies its quizzes, pointed at the new class', async () => {
+    const script = loadScript();
+    const { drive } = loadClient(script);
+    await drive.connect(URL1);
+    const c = await drive.addClass('MUS 121', 'Fall', 2026);
+    await drive.saveQuizzes([drive.quizRow({ qid: 'q1', title: 'Intervals', code: 'IIIII', page: 'clefwork.html', cls: c.id }, '')]);
+    const n = await drive.copyClass(c.id, 'Fall', 2027);
+    assert.strictEqual(n.label, 'MUS 121 · Fall 2027');
+    assert.strictEqual(n.copied, 1);
+    const all = drive.sortClasses(drive.classes());
+    assert.strictEqual(all[0].label, 'MUS 121 · Fall 2027');
+    assert.ok(all[0].quizzes[0].take.endsWith('&cls=' + n.id), all[0].quizzes[0].take);
+    assert.ok(all[1].quizzes[0].take.endsWith('&cls=' + c.id));
+  });
+
+  await check('students\' results go to their class, counted by attempt, sorted by quiz and student, once each', async () => {
+    const script = loadScript();
+    const teacher = loadClient(script);
+    await teacher.drive.connect(URL1);
+    const c = await teacher.drive.addClass('MUS 121', 'Fall', 2026);
+    const to = 'AKfycbzTESTtestTESTtest1234567890';
+    const student = loadClient(script);
+    const send = (name, quiz, report, score) => student.drive.sendResult(to, { name, quizId: quiz, quizTitle: quiz === 'QB' ? 'B quiz' : 'A quiz', cls: c.id, score, outOf: 10, report, link: 'https://example.github.io/clefwork/results.html#r=' + report, deviceAttempt: 1, time: '4m' });
+    assert.strictEqual((await send('Sam Ortiz', 'QB', 'R1', 7)).attempt, 1);
+    assert.strictEqual((await send('Ana Li', 'QA', 'R2', 9)).attempt, 1);
+    assert.strictEqual((await send('sam  ortiz', 'QB', 'R3', 8)).attempt, 2, 'same student, same quiz: attempt 2');
+    assert.strictEqual((await send('Sam Ortiz', 'QA', 'R4', 6)).attempt, 1, 'another quiz starts at 1');
+    assert.strictEqual((await send('Sam Ortiz', 'QB', 'R1', 7)).attempt, 1, 'the same report again is not counted twice');
+    const sh = script.ss.getSheetByName('MUS 121 · Fall 2026 · Responses');
+    assert.strictEqual(sh.getLastRow(), 5);
+    const H = sh.cells[0];
+    const rows = sh.cells.slice(1, 5).map((r) => [r[H.indexOf('Quiz')], r[H.indexOf('Student')], r[H.indexOf('Attempt')], r[H.indexOf('Percent')]].join('|'));
+    assert.deepStrictEqual(rows, ['A quiz|Ana Li|1|90', 'A quiz|Sam Ortiz|1|60', 'B quiz|Sam Ortiz|1|70', 'B quiz|sam  ortiz|2|80']);
+    // A one-time quiz's results have their own tab.
+    await student.drive.sendResult(to, { name: 'Ana Li', quizId: 'QZ', quizTitle: 'Pop', cls: '', score: 1, outOf: 2, report: 'R9' });
+    assert.strictEqual(script.ss.getSheetByName('One-time · Responses').getLastRow(), 2);
+    // Students can't read anything back.
+    assert.strictEqual(script.post({ action: 'listClasses' }).error, 'not-allowed');
+  });
+
+  await check('a result that can\'t be sent waits on the student\'s device', async () => {
+    const script = loadScript();
+    const teacher = loadClient(script);
+    await teacher.drive.connect(URL1);
+    const student = loadClient(script);
+    student.win.online = false;
+    await assert.rejects(student.drive.sendResult('AKfycbzTESTtestTESTtest1234567890', { name: 'Ana', quizId: 'Q', report: 'RX', score: 1, outOf: 1 }));
+    assert.ok(student.storage['clefwork.drive-outbox'].includes('RX'));
+    student.win.online = true;
+    student.drive.flushOutbox();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.ok(!student.storage['clefwork.drive-outbox']);
+    assert.ok(student.drive.resultSent('RX'));
+  });
+
+  await check('destination ids are read safely', () => {
+    const { drive } = loadClient(loadScript());
+    assert.strictEqual(drive.destUrl('AKfycbzTESTtestTESTtest1234567890'), URL1);
+    assert.strictEqual(drive.destUrl('sfcc.edu~AKfycbzTESTtestTESTtest1234567890'), 'https://script.google.com/a/macros/sfcc.edu/s/AKfycbzTESTtestTESTtest1234567890/exec');
+    assert.strictEqual(drive.destUrl('evil.example/x'), '');
+    assert.strictEqual(drive.destUrl('short'), '');
   });
 
   console.log(`google-drive: ${passed} checks passed`);

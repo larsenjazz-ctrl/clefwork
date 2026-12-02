@@ -1371,6 +1371,32 @@ input.sg-range { flex: 1; min-width: 0; accent-color: var(--accent); height: 28p
 .home-drive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
 .home-drive[hidden] { display: none; }
 .drive-body .drive-script { font-size: 12px; white-space: pre; overflow: auto; word-break: normal; }
+.cl-add { display: grid; grid-template-columns: 1fr auto 6.5em; gap: 10px; align-items: end; }
+.cl-add select, .classes-dialog select { min-height: 42px; }
+.cl-year { width: 100%; }
+.cl-year-h { margin: 18px 0 4px; font: 700 18px/1.2 var(--f-display); }
+.cl-term { display: grid; gap: 8px; margin-top: 8px; }
+.cl-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.cl-row.is-current { border-color: var(--accent); }
+.cl-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cl-links { display: flex; gap: 12px; font-size: 13px; }
+.cl-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.cl-copy { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cl-copy[hidden] { display: none; }
+.cl-copy .cl-year { width: 6.5em; }
+@media (max-width: 560px) { .cl-add { grid-template-columns: 1fr 1fr; } .cl-add .fld:first-child { grid-column: 1 / -1; } .cl-row { grid-template-columns: 1fr; } .cl-acts { justify-content: flex-start; } }
+.drive-sent { margin: 10px 0 0; font-size: 14.5px; }
+.drive-sent.is-good { color: var(--good); }
+.drive-sent.is-warn { color: var(--warn); }
+.yq-group { margin-top: 10px; }
+.yq-group > summary { cursor: pointer; font: 700 16px/1.3 var(--f-display); padding: 6px 0; }
+.yq-group .yq-group { margin-left: 14px; }
+.yq-group .yq-group > summary { font-size: 15px; }
+.yq-class-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px 0 2px; font-weight: 700; }
+.yq-class-h a { font-size: 13px; font-weight: 400; }
+.yq-sort { display: inline-flex; gap: 4px; }
+.yq-controls { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.yq-sort[hidden], .yq-class-h[hidden] { display: none; }
 :root{--logo-mark:url(data:image/png;base64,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)}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--logo-mark:url(data:image/png;base64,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)}}:root[data-theme="dark"]{--logo-mark:url(data:image/png;base64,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)}
 </style>
 <div class="shell">
@@ -17966,7 +17992,7 @@ svg.staff .nlabel { display: none; }
   const MQ = (root.MQ = root.MQ || {});
   const KEY = 'clefwork.drive', QUEUE = 'clefwork.drive-queue';
   // The script version this Clefwork expects; an older script still works for what it can do.
-  const WANT_VERSION = 1;
+  const WANT_VERSION = 2;
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
   const del = (k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } };
@@ -18032,7 +18058,7 @@ svg.staff .nlabel { display: none; }
     flush();
     return c;
   }
-  function disconnect() { del(KEY); del(QUEUE); }
+  function disconnect() { del(KEY); del(QUEUE); del(CLASSES); }
 
   // ---------- quizzes ----------
   // Where links point: the hosted site, or the folder this page is in.
@@ -18049,13 +18075,92 @@ svg.staff .nlabel { display: none; }
       else if (!pics) pictures = 'Not in the link: open it on the computer it was made on, or upload the score again';
       else pictures = 'In the links';
     }
+    const cls = q.cls || '';
     return {
       qid: q.qid, title: q.title || '', tool: q.tool || 'Clefwork', count: q.count == null ? null : q.count,
-      created: q.created || 0, shared: q.shared || Date.now(), code: q.code, pictures,
-      edit: b ? b + (q.page || 'clefwork.html') + '#edit=' + code + pics : '',
-      take: b ? b + 'take.html#take=' + code + pics : '',
+      created: q.created || 0, shared: q.shared || Date.now(), code: q.code, pictures, cls,
+      edit: b ? b + (q.page || 'clefwork.html') + '#edit=' + code + pics + (cls ? '&cls=' + cls : '') : '',
+      take: b ? b + 'take.html#take=' + code + pics + sendTail(cls) : '',
     };
   }
+
+  // ---------- where students' results go ----------
+  // A quiz link shared while connected carries the web app's id (&to=) and the class (&cls=), so the
+  // student's page can send their result to the teacher's Sheet when they finish.
+  function sendTail(cls) {
+    const c = config();
+    const m = c && c.url.match(/\/(?:a\/macros\/([^/]+)|macros)\/s\/([A-Za-z0-9_-]+)\/exec$/);
+    if (!m) return '';
+    return '&to=' + (m[1] ? m[1] + '~' : '') + m[2] + (cls ? '&cls=' + cls : '');
+  }
+  function destUrl(to) {
+    const m = String(to || '').match(/^(?:([A-Za-z0-9.-]+)~)?([A-Za-z0-9_-]{20,})$/);
+    if (!m) return '';
+    return 'https://script.google.com/' + (m[1] ? 'a/macros/' + m[1] : 'macros') + '/s/' + m[2] + '/exec';
+  }
+  // Send one student's result. Each report goes once; one that can't go now waits on the student's
+  // device and goes the next time a Clefwork page opens there. Resolves to {attempt} or throws.
+  const OUTBOX = 'clefwork.drive-outbox', SENT = 'clefwork.drive-sent';
+  async function sendResult(to, result) {
+    const url = destUrl(to);
+    if (!url || !result || !result.report) throw Object.assign(new Error('no-destination'), { code: 'no-destination' });
+    const sent = get(SENT, {}) || {};
+    if (sent[result.report]) return sent[result.report];
+    const box = get(OUTBOX, {}) || {};
+    box[result.report] = { to, result };
+    set(OUTBOX, box);
+    const data = await post(url, { action: 'addResult', result }, 30000);
+    if (!data.ok) throw Object.assign(new Error(data.error || 'failed'), { code: data.error || 'failed' });
+    const done = { attempt: data.attempt || 1, at: Date.now() };
+    const now = get(SENT, {}) || {};
+    now[result.report] = done;
+    // Keep the last 200, so the list doesn't grow without end.
+    const keys = Object.keys(now);
+    if (keys.length > 200) keys.sort((a, b) => now[a].at - now[b].at).slice(0, keys.length - 200).forEach((k) => delete now[k]);
+    set(SENT, now);
+    const left = get(OUTBOX, {}) || {};
+    delete left[result.report];
+    Object.keys(left).length ? set(OUTBOX, left) : del(OUTBOX);
+    return done;
+  }
+  const resultSent = (report) => (get(SENT, {}) || {})[report] || null;
+  function flushOutbox() {
+    const box = get(OUTBOX, {}) || {};
+    Object.values(box).forEach((x) => { sendResult(x.to, x.result).catch(() => {}); });
+  }
+
+  // ---------- classes ----------
+  // Terms: Winter is January to March, Spring April to June, Summer July and August, Fall September
+  // to December.
+  const TERMS = ['Winter', 'Spring', 'Summer', 'Fall'];
+  function termOf(date) {
+    const d = date ? new Date(date) : new Date();
+    const m = d.getMonth();
+    return { term: m <= 2 ? 'Winter' : m <= 5 ? 'Spring' : m <= 7 ? 'Summer' : 'Fall', year: d.getFullYear() };
+  }
+  // Later terms sort higher: Fall 2026 > Summer 2026 > Winter 2026 > Fall 2025.
+  const termRank = (term, year) => (Number(year) || 0) * 4 + Math.max(0, TERMS.indexOf(term));
+  const CLASSES = 'clefwork.drive-classes';
+  const classes = () => { const c = get(CLASSES, null); return c && Array.isArray(c.list) ? c.list : []; };
+  const classById = (id) => classes().find((c) => c.id === id) || null;
+  const sortClasses = (list) => list.slice().sort((a, b) => termRank(b.term, b.year) - termRank(a.term, a.year) || String(a.name).localeCompare(String(b.name)));
+  async function refreshClasses() {
+    const d = await call('listClasses');
+    set(CLASSES, { list: d.classes || [], sheetUrl: d.sheetUrl || '', at: Date.now() });
+    return d.classes || [];
+  }
+  async function addClass(name, term, year) {
+    const d = await call('addClass', { name, term, year });
+    await refreshClasses().catch(() => {});
+    return d.cls;
+  }
+  async function copyClass(id, term, year) {
+    const d = await call('copyClass', { id, term, year });
+    await refreshClasses().catch(() => {});
+    return d.cls;
+  }
+  // A link straight to a tab of the Sheet.
+  const tabLink = (gid) => { const c = get(CLASSES, null); const u = (c && c.sheetUrl) || (config() || {}).sheetUrl || ''; return u && gid != null ? u.replace(/#.*$/, '') + '#gid=' + gid : u; };
   // Rows waiting to go up (the computer was offline, or Google didn't answer), by quiz id.
   function queue(rows) {
     const q = get(QUEUE, {}) || {};
@@ -18248,9 +18353,111 @@ svg.staff .nlabel { display: none; }
     return dlg;
   }
 
-  MQ.drive = { WANT_VERSION, parseConnect, newKey, config, connectionCode, connect, disconnect, call, quizRow, saveQuizzes, flush, listQuizzes, importQuizzes, openDialog, connected: () => !!config() };
+  // ---------- the Classes dialog ----------
+  // opts: { current: class id in use, onPick(id) to choose a class for the quiz in the builder, onChange(), toast(msg, tone) }
+  function openClasses(opts) {
+    opts = opts || {};
+    const dlg = el('dialog', { class: 'ex-dialog drive-dialog classes-dialog', 'aria-labelledby': 'cl-title' });
+    const status = el('div', { class: 'ex-status', role: 'status' });
+    const say = (tone, ...kids) => { status.className = 'ex-status' + (tone ? ' is-' + tone : ''); status.replaceChildren(...kids.map((k) => (k.nodeType ? k : document.createTextNode(String(k))))); };
+    const body = el('div', { class: 'drive-body' });
+    const now = termOf();
+    const termPick = (id, value) => { const sel = el('select', { id }); TERMS.slice().reverse().forEach((t) => { const o = el('option', null, t); o.value = t; sel.append(o); }); sel.value = value; return sel; };
+    const yearIn = (id, value) => { const i = el('input', { type: 'number', id, min: 2000, max: 2200, step: 1, class: 'cl-year' }); i.value = value; return i; };
+    const changed = () => { if (opts.onChange) opts.onChange(); };
+    const errText = (e) => (e && e.code === 'exists' ? 'That class is already there.' : e && e.code === 'unknown-action' ? 'Your Sheet has an older Clefwork script. Update it from the Google Drive dialog (The Clefwork script), then try again.' : why(e));
+    function draw() {
+      if (!config()) {
+        body.replaceChildren(
+          el('p', { class: 'help' }, 'Classes live in your Google Sheet: each class gets a tab of its quizzes and a tab of its students’ results. Connect Google Drive first.'),
+          el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn btn-primary', onclick: () => { dlg.close(); openDialog({ toast: opts.toast, onClose: () => openClasses(opts) }); } }, 'Connect Google Drive')));
+        return;
+      }
+      const name = el('input', { type: 'text', id: 'cl-name', maxlength: 60, placeholder: 'e.g. MUS 121 Theory I', autocomplete: 'off' });
+      const term = termPick('cl-term', now.term), year = yearIn('cl-year', now.year);
+      const add = el('button', { type: 'button', class: 'btn btn-primary' }, 'Add class');
+      add.addEventListener('click', async () => {
+        if (!name.value.trim()) { say('bad', 'Type the class name first.'); name.focus(); return; }
+        add.disabled = true; say('', 'Adding the class to your Sheet…');
+        try {
+          const c = await addClass(name.value.trim(), term.value, Number(year.value));
+          say('good', `Added ${c.label}.`);
+          if (opts.onPick && !opts.current) { opts.current = c.id; opts.onPick(c.id); }
+          changed(); draw();
+        } catch (e) { say('bad', errText(e)); } finally { add.disabled = false; }
+      });
+      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+      const list = el('div', { class: 'cl-list' });
+      const all = sortClasses(classes());
+      if (!all.length) list.append(el('p', { class: 'help' }, 'No classes yet. Add one above: its quizzes and its students’ results each get their own tab in your Sheet.'));
+      let lastYear = null, lastTerm = null, group = null;
+      all.forEach((c) => {
+        if (c.year !== lastYear) { list.append(el('h3', { class: 'cl-year-h' }, String(c.year))); lastYear = c.year; lastTerm = null; }
+        if (c.term !== lastTerm) {
+          group = el('div', { class: 'cl-term' }, el('div', { class: 'mini-label' }, c.term + (c.term === now.term && c.year === now.year ? ' · now' : '')));
+          list.append(group); lastTerm = c.term;
+        }
+        const n = (c.quizzes || []).length;
+        const copyRow = el('div', { class: 'cl-copy', hidden: true });
+        const t2 = termPick('cl-t-' + c.id, now.term === c.term && now.year === c.year ? TERMS[(TERMS.indexOf(c.term) + 1) % 4] : now.term);
+        const y2 = yearIn('cl-y-' + c.id, now.term === c.term && now.year === c.year && c.term === 'Fall' ? c.year + 1 : now.year);
+        const go = el('button', { type: 'button', class: 'btn sm btn-primary' }, 'Copy');
+        go.addEventListener('click', async () => {
+          go.disabled = true; say('', `Copying ${c.name} to ${t2.value} ${y2.value}…`);
+          try {
+            const made = await copyClass(c.id, t2.value, Number(y2.value));
+            say('good', `Made ${made.label} with ${made.copied || 0} quiz${made.copied === 1 ? '' : 'zes'} from ${c.label}. Its student links send results to the new class.`);
+            changed(); draw();
+          } catch (e) { say('bad', errText(e)); } finally { go.disabled = false; }
+        });
+        copyRow.append(el('span', { class: 'help' }, 'Copy to'), t2, y2, go);
+        const row = el('div', { class: 'cl-row' + (opts.current === c.id ? ' is-current' : '') },
+          el('div', { class: 'cl-main' },
+            el('strong', null, c.name),
+            el('span', { class: 'help' }, `${n} quiz${n === 1 ? '' : 'zes'} · ${c.results || 0} result${c.results === 1 ? '' : 's'}`),
+            el('span', { class: 'cl-links' },
+              c.gid != null ? el('a', { href: tabLink(c.gid), target: '_blank', rel: 'noopener' }, 'Quizzes tab ↗') : null,
+              c.responsesGid != null ? el('a', { href: tabLink(c.responsesGid), target: '_blank', rel: 'noopener' }, 'Responses tab ↗') : null)),
+          el('div', { class: 'cl-acts' },
+            opts.onPick ? el('button', { type: 'button', class: 'btn sm' + (opts.current === c.id ? ' btn-primary' : ''), onclick: () => { opts.current = c.id; opts.onPick(c.id); draw(); say('good', `This quiz is now in ${c.label}.`); } }, opts.current === c.id ? 'This quiz’s class' : 'Use for this quiz') : null,
+            el('button', { type: 'button', class: 'btn sm btn-quiet', onclick: () => { copyRow.hidden = !copyRow.hidden; } }, 'Copy to a new term…')),
+          copyRow);
+        group.append(row);
+      });
+      body.replaceChildren(
+        el('div', { class: 'ex-ask' },
+          el('strong', null, 'Add a class'),
+          el('div', { class: 'cl-add' },
+            el('label', { class: 'fld', for: 'cl-name' }, el('span', { class: 'mini-label' }, 'Class'), name),
+            el('label', { class: 'fld', for: 'cl-term' }, el('span', { class: 'mini-label' }, 'Term'), term),
+            el('label', { class: 'fld', for: 'cl-year' }, el('span', { class: 'mini-label' }, 'Year'), year)),
+          el('div', { class: 'btn-row' }, add)),
+        opts.onPick ? el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm' + (!opts.current ? ' btn-primary' : ''), onclick: () => { opts.current = ''; opts.onPick(''); draw(); say('good', 'This quiz is for one-time use, in no class.'); } }, !opts.current ? 'One-time use (no class) ✓' : 'Make this quiz one-time use (no class)')) : null,
+        list);
+    }
+    dlg.append(
+      el('div', { class: 'ex-head' }, el('h2', { id: 'cl-title' }, 'Classes'), el('button', { type: 'button', class: 'btn btn-quiet sm', 'aria-label': 'Close', onclick: () => dlg.close() }, '✕')),
+      el('p', { class: 'help' }, 'Terms: Fall is September to December, Winter January to March, Spring April to June, Summer July and August.'),
+      status, body);
+    dlg.addEventListener('close', () => { dlg.remove(); if (opts.onClose) opts.onClose(); });
+    draw();
+    document.body.append(dlg);
+    dlg.showModal();
+    if (config()) {
+      say('', 'Reading your classes from the Sheet…');
+      refreshClasses().then(() => { say(''); draw(); changed(); }).catch((e) => say('bad', errText(e)));
+    }
+    return dlg;
+  }
+
+  MQ.drive = {
+    WANT_VERSION, parseConnect, newKey, config, connectionCode, connect, disconnect, call, quizRow, saveQuizzes, flush, listQuizzes, importQuizzes, openDialog,
+    sendTail, destUrl, sendResult, resultSent, flushOutbox,
+    TERMS, termOf, termRank, classes, classById, sortClasses, refreshClasses, addClass, copyClass, tabLink, openClasses,
+    connected: () => !!config(),
+  };
   // A quiz that couldn't be saved last time goes up when a page opens.
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') setTimeout(() => { const p = flush(); if (p) p.catch(() => {}); }, 1500);
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') setTimeout(() => { const p = flush(); if (p) p.catch(() => {}); flushOutbox(); }, 1500);
 })(typeof window !== 'undefined' ? window : globalThis);
 /* Clefwork — app shell: quiz builder, student quiz, and report grading. */
 (function () {
@@ -18403,7 +18610,9 @@ svg.staff .nlabel { display: none; }
   // Served from this computer (a test before publishing), links stay on this computer instead.
   const LOCAL = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const SITE = LOCAL ? location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') : (window.CLEFWORK_BASE || '').replace(/[^/]*$/, '');
-  const quizLink = (code) => (SITE ? SITE + 'student.html#take=' + withScore(code) : '');
+  const quizLink = (code) => (SITE ? SITE + 'student.html#take=' + withScore(code) + sendTail(code) : '');
+  // Google Drive: a link to the quiz in the builder also says where students' results go (src/drive.js).
+  const sendTail = (code) => (!STUDENT && MODE !== 'canvas' && MODE !== 'results' && MQ.drive && S.cfg && S.code && MQ.normalize(code) === MQ.normalize(S.code) ? MQ.drive.sendTail(S.cfg.cls) : '');
   // The Canvas edition: a page that only takes the quiz, and a results page that stands alone.
   const MODE = window.CLEFWORK_MODE || '';
   const KEYS = MODE === 'keys';                      // Clefwork Keys: the piano and note-name app
@@ -18424,7 +18633,7 @@ svg.staff .nlabel { display: none; }
     if (!(ANALYSIS && S.code && base === MQ.normalize(S.code))) return base;
     return base + MQ.analysisScores(S.cfg.analysis).map((sc, k) => { const d = sc.img && scoreData(sc.img.hash); return d ? `&img${k ? k + 1 : ''}=${d}` : ''; }).join('');
   };
-  const canvasLink = (code) => (SITE ? SITE + 'take.html#take=' + withScore(code) : '');
+  const canvasLink = (code) => (SITE ? SITE + 'take.html#take=' + withScore(code) + sendTail(code) : '');
   const resultsLink = (report, quiz) => (SITE
     ? SITE + 'results.html#r=' + MQ.normalize(report) + (quiz ? '&q=' + MQ.normalize(quiz) : '') : '');
   const gradeLink = (report, quiz) => (SITE ? SITE + 'clefwork.html#grade=' + MQ.normalize(report) + (quiz ? '&q=' + MQ.normalize(quiz) : '') : '');
@@ -18617,13 +18826,33 @@ svg.staff .nlabel { display: none; }
   const drivePics = (q) => (ANALYSIS && S.cfg && q.qid === S.cfg.qid && q.code ? withScore(q.code).slice(MQ.normalize(q.code).length) : '');
   function driveSave(list) {
     if (!OWN_QUIZZES || !MQ.drive || !MQ.drive.connected()) return Promise.resolve(0);
-    const rows = list.filter((q) => q && q.qid && q.code).map((q) => MQ.drive.quizRow(q, drivePics(q)));
+    const rows = list.filter((q) => q && q.qid && q.code).map((q) => MQ.drive.quizRow(Object.assign({}, q, { cls: (q.cfg && q.cfg.cls) || '' }), drivePics(q)));
     return rows.length ? MQ.drive.saveQuizzes(rows).catch(() => 0) : Promise.resolve(0);
+  }
+  // Classes: the quiz in the builder belongs to one class, or is for one-time use. Its links then send
+  // students' results to that class's Responses tab.
+  function openClasses() {
+    MQ.drive.openClasses({
+      toast,
+      current: S.cfg.cls || '',
+      onPick: (id) => {
+        S.cfg.cls = id;
+        saveDraft();
+        const e = savedQuiz(S.cfg.qid);
+        if (e && e.code && e.shared) driveSave([e]);
+      },
+      onClose: () => { if (S.view === 'build') go('build'); },
+    });
+  }
+  function classButton() {
+    const c = S.cfg.cls && MQ.drive.classById(S.cfg.cls);
+    const label = !MQ.drive.connected() ? 'Classes' : c ? 'Class: ' + c.name + ' · ' + c.term + ' ' + c.year : S.cfg.cls ? 'Class: (not found)' : 'Class: one-time use';
+    return h('button', { type: 'button', class: 'btn btn-quiet sm class-btn', onclick: openClasses, title: 'Choose the class this quiz is for. Students’ results go to that class’s Responses tab.' }, label);
   }
   function openDrive() {
     MQ.drive.openDialog({
       toast,
-      saveAll: () => (store.get('quizzes', []) || []).filter((q) => q.code && q.shared).map((q) => MQ.drive.quizRow(q, drivePics(q))),
+      saveAll: () => (store.get('quizzes', []) || []).filter((q) => q.code && q.shared).map((q) => MQ.drive.quizRow(Object.assign({}, q, { cls: (q.cfg && q.cfg.cls) || '' }), drivePics(q))),
       onClose: () => { if (S.view === 'build') go('build'); },
     });
   }
@@ -19728,7 +19957,8 @@ svg.staff .nlabel { display: none; }
         h('a', { class: 'btn btn-quiet sm', href: HOME + '#quizzes' }, 'Your quizzes'),
         MQ.drive ? h('button', { type: 'button', class: 'btn btn-quiet sm drive-btn' + (MQ.drive.connected() ? ' is-on' : ''), onclick: openDrive,
           title: MQ.drive.connected() ? 'Your quizzes are saved to your Clefwork Sheet in Google Drive' : 'Keep your quizzes in a Google Sheet in your Drive' },
-        MQ.drive.connected() ? 'Google Drive ✓' : 'Google Drive') : null),
+        MQ.drive.connected() ? 'Google Drive ✓' : 'Google Drive') : null,
+        MQ.drive ? classButton() : null),
       STUDENT ? null : editQuizBox(),
       KEYS ? keysPresets(cfg) : GRAPH ? graphPresets(cfg) : TERMS ? termPresets(cfg) : ANALYSIS || DICTATION || SING || VOICE || HARMONY ? null : h('div', { class: 'presets' }, h('span', { class: 'mini-label' }, STUDENT ? 'Presets' : 'Or start from a preset'),
         h('div', { class: 'preset-row' }, MQ.PRESETS.map((p) => h('button', { type: 'button', class: 'btn btn-quiet sm', onclick: () => {
@@ -20718,12 +20948,12 @@ svg.staff .nlabel { display: none; }
     const code = named.take || named.edit || named.q || (bits[0].includes('=') ? '' : bits[0]);
     const imgs = [named.img || ''].concat([2, 3, 4, 5, 6].map((k) => named['img' + k] || ''));
     while (imgs.length && !imgs[imgs.length - 1]) imgs.pop();
-    return { code: String(code || '').trim(), imgs };
+    return { code: String(code || '').trim(), imgs, cls: /^[a-z0-9]{4,20}$/.test(named.cls || '') ? named.cls : '' };
   }
   // Reads the code, keeps any pictures it brought, and puts its settings in the builder.
   // Returns the message to show; `ok` means the draft was replaced.
   function loadForEdit(text) {
-    const { code, imgs } = quizCodeIn(text);
+    const { code, imgs, cls } = quizCodeIn(text);
     if (!code) return { msg: 'Paste a quiz code, or a link to the quiz.', tone: 'bad' };
     let cfg;
     try { cfg = MQ.decodeQuiz(code); } catch (e) { return { msg: e.message || 'That code didn’t work.', tone: 'bad' }; }
@@ -20747,6 +20977,8 @@ svg.staff .nlabel { display: none; }
     // new entry, so later work on the saved one isn't overwritten.
     const was0 = (store.get('quizzes', []) || []).find((q) => q.mode === MODE && q.code && q.code === MQ.normalize(code) && q.updated <= (q.shared || 0) + 1000);
     fresh.qid = was0 ? was0.qid : newQid();
+    // The class it was filed under in Google Drive, if the link says (an #edit= link from the Sheet).
+    if (cls) fresh.cls = cls; else if (was0 && was0.cfg && was0.cfg.cls) fresh.cls = was0.cfg.cls;
     S.cfg = fresh;
     S.pvIdx = 0; S.pvShow = false; S.pvResp = null;
     if (ANALYSIS) {
@@ -21335,6 +21567,27 @@ svg.staff .nlabel { display: none; }
       h('p', { class: 'lede' }, 'Clefwork has your name and which melodies you were given. Hand in your recordings the way your teacher asked, and send this with them.'),
     ];
   }
+  // Google Drive: a quiz from a link that says where results go sends this report to the teacher's
+  // Sheet once, and says so. If it can't, the student hands in their code or link as always.
+  function driveNotice(t, rep, st) {
+    const dest = MQ.drive && !t.preview && t.reportCode && (store.get('send-dest', {}) || {})[MQ.normalize(t.code)];
+    if (!dest) return null;
+    const line = h('p', { class: 'drive-sent', role: 'status' });
+    const show = (tone, text) => { line.className = 'drive-sent' + (tone ? ' is-' + tone : ''); line.textContent = text; };
+    const done = MQ.drive.resultSent(MQ.normalize(t.reportCode));
+    const sentText = (d) => 'Your result has been sent to your teacher' + (d && d.attempt > 1 ? ` (attempt ${d.attempt}).` : '.');
+    if (done) { show('good', sentText(done)); return line; }
+    const outOf = quizTotal(t.cfg) || st.n;
+    const score = quizTotal(t.cfg) ? canvasScore(st.points, st.n, outOf) : st.points;
+    show('', 'Sending your result to your teacher…');
+    MQ.drive.sendResult(dest.to, {
+      name: t.name, quizId: MQ.quizId(t.code), quizTitle: t.cfg.title || '', cls: dest.cls,
+      score, outOf, time: fmtDur(rep.totalSec), deviceAttempt: rep.attempt || 1,
+      report: MQ.normalize(t.reportCode), link: resultsLink(t.reportCode, t.code),
+    }).then((d) => show('good', sentText(d)))
+      .catch(() => show('warn', 'Your result couldn’t be sent to your teacher just now. Clefwork will try again next time you open it on this device — hand in your results as usual too.'));
+    return line;
+  }
   function takeDone(main) {
     const t = S.take;
     if (t.practice) return practiceDone(main);
@@ -21346,6 +21599,7 @@ svg.staff .nlabel { display: none; }
     const mail = `mailto:?subject=${encodeURIComponent('Quiz report: ' + (t.cfg.title || 'Music quiz') + ' — ' + t.name)}&body=${encodeURIComponent(body)}`;
     const review = t.cfg.flags.feedback || t.cfg.flags.answers;
     if (MODE === 'canvas') return canvasDone(main, t, rep, st, review);
+    const sentToDrive = !!(MQ.drive && !t.preview && (store.get('send-dest', {}) || {})[MQ.normalize(t.code)]);
     main.append(h('div', { class: 'take done' },
       h('section', { class: 'card stage done-hero' },
         h('div', { class: 'eyebrow' }, t.preview ? 'Preview finished' : 'Submitted'),
@@ -21353,6 +21607,7 @@ svg.staff .nlabel { display: none; }
           : h('div', { class: 'score-line' },
             h('div', { class: 'score-big' }, fmtPts(st.points), h('span', null, '/' + st.n)),
             h('div', { class: 'score-meta' }, h('strong', null, Math.round(st.pct) + '%'), h('span', null, `${scoreNote(st)} · ${fmtDur(rep.totalSec)}`))),
+        driveNotice(t, rep, st),
         h('h2', { class: 'report-h' }, `Send this report code to ${teacher}`),
         h('output', { class: 'code code-lg', id: 'report-code' }, t.reportCode),
         h('div', { class: 'btn-row' },
@@ -21361,7 +21616,7 @@ svg.staff .nlabel { display: none; }
           h('a', { class: 'btn', href: mail, target: '_blank', rel: 'noopener' }, 'Email it')),
         retakeBlock(t),
         h('p', { class: 'fine' }, SITE
-          ? 'Send the code, or the results link, which opens your results on their own page. Nothing was uploaded — reopen this tab on the same device if you lose it.'
+          ? (sentToDrive ? 'Send the code or the results link too, if your teacher asked for it. Reopen this tab on the same device if you lose it.' : 'Send the code, or the results link, which opens your results on their own page. Nothing was uploaded — reopen this tab on the same device if you lose it.')
           : 'The code contains your name, score and results. Nothing was uploaded — if you lose this code, you can reopen this tab on the same device to see it again.')),
       h('section', { class: 'card' }, h('h3', { class: 'card-title' }, 'How you did'), typeBars(st, rep, t.qs), questionTable(rep, review ? t : null)),
       doneAnswers(t, rep),
@@ -21396,6 +21651,7 @@ svg.staff .nlabel { display: none; }
             h('div', { class: 'score-big' }, fmtPts(st.points), h('span', null, '/' + st.n)),
             h('div', { class: 'score-meta' }, h('strong', null, Math.round(st.pct) + '%'),
               h('span', null, scaled != null ? `${fmtPts(scaled)} of ${outOf} points` : `${scoreNote(st)} · ${fmtDur(rep.totalSec)}`))),
+        driveNotice(t, rep, st),
         h('h2', { class: 'report-h' }, 'Now hand it in on Canvas'),
         sung ? h('ol', { class: 'cv-steps' },
           h('li', null, 'Press ', h('b', null, 'Copy results link'), '.'),
@@ -26900,13 +27156,14 @@ svg.staff .nlabel { display: none; }
   }
   function init() {
     if (OWN_QUIZZES) {
-      const op = hashText().match(/^open=([0-9a-z]+)$/);
+      const op = hashText().match(/^open=([0-9a-z]+)(?:&cls=([a-z0-9]{4,20}))?$/);
       const e = op && savedQuiz(op[1]);
-      if (e && e.mode !== MODE) { location.replace(e.page + '#open=' + e.qid); return; }
-      if (e) {
+      if (e && e.mode !== MODE) { location.replace(e.page + '#open=' + e.qid + (op[2] ? '&cls=' + op[2] : '')); return; }
+      if (e && e.cfg) {
         if (!(S.cfg.qid && S.cfg.qid === e.qid)) store.set(DRAFT + '-back', S.cfg);
         S.cfg = loadDraft(JSON.parse(JSON.stringify(e.cfg)));
         S.cfg.qid = e.qid;
+        if (op[2]) S.cfg.cls = op[2];            // opened from a class on the landing page
         store.set(DRAFT, S.cfg);
         S.openMsg = `Opened “${e.title || 'Untitled quiz'}”`;
         try { history.replaceState(null, '', '#build'); } catch (err) { /* sandboxed */ }
@@ -27073,6 +27330,14 @@ svg.staff .nlabel { display: none; }
       const extra = {};
       more.forEach((kv) => { const i = kv.indexOf('='); if (i > 0) extra[kv.slice(0, i)] = kv.slice(i + 1); });
       const clean = codePart.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+      // Google Drive: where this quiz's results go (&to= the teacher's web app, &cls= the class).
+      if (extra.to && MQ.drive && MQ.drive.destUrl(extra.to)) {
+        const dest = store.get('send-dest', {}) || {};
+        dest[clean] = { to: extra.to, cls: /^[a-z0-9]{4,20}$/.test(extra.cls || '') ? extra.cls : '' };
+        const keys = Object.keys(dest);
+        if (keys.length > 50) delete dest[keys[0]];
+        store.set('send-dest', dest);
+      }
       const moreImgs = [2, 3, 4, 5, 6].map((k) => extra['img' + k] || '');
       while (moreImgs.length && !moreImgs[moreImgs.length - 1]) moreImgs.pop();
       // The quiz in the link — carried on where it was left on this device, or opened fresh.
@@ -27125,22 +27390,40 @@ svg.staff .nlabel { display: none; }
  * It only ever opens the Sheet it is attached to (@OnlyCurrentDoc). The first Clefwork to connect
  * gives the script a teacher key; after that, reading or changing anything needs that key. Keep the
  * key to yourself: Clefwork shows it as part of a "connection code" for your other computers.
+ * Without the key, the one thing anyone can do is add a student's result to a Responses tab.
+ *
+ * Tabs: Quizzes (every quiz you share), Classes (one row per class), and for each class a tab of
+ * its quizzes ("MUS 121 · Fall 2026") and a tab of its students' results ("MUS 121 · Fall 2026 ·
+ * Responses"). Results from quizzes not in a class go to "One-time · Responses".
  *
  * @OnlyCurrentDoc
  */
-var CLEFWORK_SCRIPT_VERSION = 1;
+var CLEFWORK_SCRIPT_VERSION = 2;
 
-// Each tab: its name and its columns, in order. Columns are found by their heading, so a tab you
+// Each kind of tab: its columns, in order. Columns are found by their heading, so a tab you
 // rearrange or add columns to still works; Clefwork adds any heading that is missing.
-var CLEFWORK_TABS = {
+var CLEFWORK_SPECS = {
   quizzes: {
-    name: 'Quizzes',
-    cols: ['Title', 'Tool', 'Questions', 'First saved', 'Last shared', 'Open in editor', 'Student link',
-      'Quiz code', 'Pictures', 'Clefwork id', 'Editor address'],
-    widths: { 'Title': 260, 'Tool': 170, 'Questions': 90, 'First saved': 130, 'Last shared': 130, 'Open in editor': 120,
-      'Student link': 110, 'Quiz code': 220, 'Pictures': 200, 'Clefwork id': 120, 'Editor address': 220 },
+    cols: ['Title', 'Tool', 'Questions', 'Class', 'First saved', 'Last shared', 'Open in editor', 'Student link',
+      'Quiz code', 'Pictures', 'Clefwork id', 'Editor address', 'Student address'],
+    widths: { 'Title': 260, 'Tool': 170, 'Class': 200, 'Quiz code': 220, 'Pictures': 200, 'Editor address': 220, 'Student address': 220 },
+  },
+  classes: {
+    cols: ['Class', 'Term', 'Year', 'Name', 'Quizzes tab', 'Responses tab', 'Created', 'Class id'],
+    widths: { 'Class': 240, 'Name': 200, 'Quizzes tab': 240, 'Responses tab': 280 },
+  },
+  assignments: {
+    cols: ['Title', 'Tool', 'Questions', 'Added', 'Last shared', 'Open in editor', 'Student link', 'Quiz code',
+      'Clefwork id', 'Editor address', 'Student address'],
+    widths: { 'Title': 260, 'Tool': 170, 'Quiz code': 220, 'Editor address': 220, 'Student address': 220 },
+  },
+  responses: {
+    cols: ['Quiz', 'Student', 'Attempt', 'Submitted', 'Score', 'Out of', 'Percent', 'Time taken', 'Results link',
+      'Attempt on their device', 'Report code', 'Quiz id'],
+    widths: { 'Quiz': 240, 'Student': 200, 'Submitted': 150, 'Results link': 110, 'Report code': 220 },
   },
 };
+var CLEFWORK_TERMS = ['Winter', 'Spring', 'Summer', 'Fall'];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Clefwork')
@@ -27153,7 +27436,8 @@ function onOpen() {
 
 // Run once from the editor (or the Clefwork menu): asks Google for permission and makes the tabs.
 function clefworkSetup() {
-  Object.keys(CLEFWORK_TABS).forEach(function (k) { clefworkTab_(k); });
+  clefworkTab_('Quizzes', 'quizzes');
+  clefworkTab_('Classes', 'classes');
   try {
     SpreadsheetApp.getUi().alert('Clefwork',
       'This Sheet is ready. Next: Deploy → New deployment → Web app, with "Execute as: Me" and ' +
@@ -27191,7 +27475,7 @@ function doPost(e) {
   var req;
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return clefworkJson_({ ok: false, error: 'bad-request' }); }
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return clefworkJson_({ ok: false, error: 'busy' });
+  if (!lock.tryLock(25000)) return clefworkJson_({ ok: false, error: 'busy' });
   try {
     return clefworkJson_(clefworkHandle_(req));
   } catch (err) {
@@ -27205,6 +27489,7 @@ function clefworkHandle_(req) {
   var action = String(req.action || '');
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('TEACHER_KEY');
+  var v = CLEFWORK_SCRIPT_VERSION;
   if (action === 'connect') {
     var given = String(req.key || '');
     if (!/^[A-Za-z0-9_-]{20,64}$/.test(given)) return { ok: false, error: 'bad-key' };
@@ -27215,105 +27500,245 @@ function clefworkHandle_(req) {
     }
     if (given !== key) return { ok: false, error: 'taken' };
     if (req.url && /^https:\/\/script\.google\.com\//.test(req.url)) props.setProperty('WEB_APP_URL', String(req.url));
-    Object.keys(CLEFWORK_TABS).forEach(function (k) { clefworkTab_(k); });
+    clefworkTab_('Quizzes', 'quizzes');
+    clefworkTab_('Classes', 'classes');
     var ss = SpreadsheetApp.getActive();
-    return { ok: true, version: CLEFWORK_SCRIPT_VERSION, sheetName: ss.getName(), sheetUrl: ss.getUrl() };
+    return { ok: true, version: v, sheetName: ss.getName(), sheetUrl: ss.getUrl() };
   }
-  if (action === 'ping') return { ok: true, version: CLEFWORK_SCRIPT_VERSION };
+  if (action === 'ping') return { ok: true, version: v };
+  // A student's result: the only thing that needs no key.
+  if (action === 'addResult') return clefworkAddResult_(req);
   // Everything else is the teacher's, and needs the key.
   if (!key || String(req.key || '') !== key) return { ok: false, error: 'not-allowed' };
   if (action === 'saveQuizzes') return clefworkSaveQuizzes_(req.quizzes || []);
   if (action === 'listQuizzes') return clefworkListQuizzes_();
-  return { ok: false, error: 'unknown-action', version: CLEFWORK_SCRIPT_VERSION };
+  if (action === 'listClasses') return clefworkListClasses_();
+  if (action === 'addClass') return clefworkAddClass_(req);
+  if (action === 'copyClass') return clefworkCopyClass_(req);
+  return { ok: false, error: 'unknown-action', version: v };
 }
 
 // ---------- Quizzes ----------
 function clefworkSaveQuizzes_(list) {
-  var t = clefworkTab_('quizzes');
-  var col = t.col, sh = t.sheet;
-  var ids = clefworkColumn_(sh, col['Clefwork id']);
+  var t = clefworkTab_('Quizzes', 'quizzes');
+  var classes = clefworkClasses_();
   var saved = 0;
-  var width = Math.max(sh.getLastColumn(), 1);
   list.slice(0, 200).forEach(function (q) {
     if (!q || !q.qid || !q.code) return;
-    var qid = String(q.qid).slice(0, 40);
-    var at = ids.indexOf(qid);
-    var r;
-    if (at < 0) { r = sh.getLastRow() + 1; ids.push(qid); } else r = at + 2;
-    // One write for the row (keeping anything in columns Clefwork doesn't fill), then the two links.
-    var range = sh.getRange(r, 1, 1, width);
-    var vals = at < 0 ? range.getValues()[0].map(function () { return ''; }) : range.getValues()[0];
-    var put = function (name, v) { if (col[name]) vals[col[name] - 1] = v; };
-    put('Title', clefworkText_(q.title, 200) || 'Untitled quiz');
-    put('Tool', clefworkText_(q.tool, 60));
-    put('Questions', Number(q.count) || '');
-    if (at < 0 || !(col['First saved'] && vals[col['First saved'] - 1])) put('First saved', q.created ? new Date(Number(q.created)) : new Date());
-    put('Last shared', q.shared ? new Date(Number(q.shared)) : new Date());
-    put('Open in editor', '');
-    put('Student link', '');
-    put('Quiz code', clefworkText_(q.code, 45000));
-    put('Pictures', clefworkText_(q.pictures, 300));
-    put('Clefwork id', qid);
-    put('Editor address', clefworkUrl_(q.edit));
-    range.setValues([vals]);
-    var link = function (name, text, url) {
-      if (!col[name] || !url) return;
-      var cell = sh.getRange(r, col[name]);
-      try { cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).setLinkUrl(url).build()); } catch (e) { cell.setValue(url); }
-    };
-    link('Open in editor', 'Open in editor', clefworkUrl_(q.edit));
-    link('Student link', 'Take it', clefworkUrl_(q.take));
+    var c = q.cls ? clefworkFind_(classes, q.cls) : null;
+    clefworkPutQuiz_(t, q, { 'Class': c ? c.label : (q.cls ? '' : 'One-time') });
+    // A quiz in a class is listed on the class's tab too.
+    if (c) clefworkPutQuiz_(clefworkTab_(c.tab, 'assignments'), q, {});
     saved++;
   });
   return { ok: true, saved: saved, version: CLEFWORK_SCRIPT_VERSION };
 }
 
+// Write quiz q into its row of tab t (found by Clefwork id, or added at the end).
+function clefworkPutQuiz_(t, q, more) {
+  var sh = t.sheet, col = t.col;
+  var qid = String(q.qid).slice(0, 40);
+  var ids = clefworkColumn_(sh, col['Clefwork id']);
+  var at = ids.indexOf(qid);
+  var r = at < 0 ? sh.getLastRow() + 1 : at + 2;
+  var width = Math.max(sh.getLastColumn(), 1);
+  // One write for the row (keeping anything in columns Clefwork doesn't fill), then the two links.
+  var range = sh.getRange(r, 1, 1, width);
+  var vals = at < 0 ? range.getValues()[0].map(function () { return ''; }) : range.getValues()[0];
+  var put = function (name, val) { if (col[name]) vals[col[name] - 1] = val; };
+  var has = function (name) { return col[name] && vals[col[name] - 1]; };
+  put('Title', clefworkText_(q.title, 200) || 'Untitled quiz');
+  put('Tool', clefworkText_(q.tool, 60));
+  put('Questions', Number(q.count) || '');
+  if (!has('First saved')) put('First saved', q.created ? new Date(Number(q.created)) : new Date());
+  if (!has('Added')) put('Added', new Date());
+  put('Last shared', q.shared ? new Date(Number(q.shared)) : new Date());
+  put('Open in editor', '');
+  put('Student link', '');
+  put('Quiz code', clefworkText_(q.code, 45000));
+  put('Pictures', clefworkText_(q.pictures, 300));
+  put('Clefwork id', qid);
+  put('Editor address', clefworkUrl_(q.edit));
+  put('Student address', clefworkUrl_(q.take));
+  Object.keys(more || {}).forEach(function (k) { put(k, clefworkText_(more[k], 200)); });
+  range.setValues([vals]);
+  clefworkLink_(sh, r, col['Open in editor'], 'Open in editor', clefworkUrl_(q.edit));
+  clefworkLink_(sh, r, col['Student link'], 'Take it', clefworkUrl_(q.take));
+}
+
 function clefworkListQuizzes_() {
-  var t = clefworkTab_('quizzes');
-  var sh = t.sheet, col = t.col, n = sh.getLastRow() - 1;
-  if (n < 1) return { ok: true, quizzes: [], version: CLEFWORK_SCRIPT_VERSION };
-  var width = sh.getLastColumn();
-  var rows = sh.getRange(2, 1, n, width).getValues();
-  var cell = function (row, name) { return col[name] ? row[col[name] - 1] : ''; };
-  var ms = function (v) { return v instanceof Date ? v.getTime() : (Number(v) || 0); };
-  var out = [];
-  rows.forEach(function (row) {
-    var code = String(cell(row, 'Quiz code') || '').trim();
-    if (!code) return;
-    out.push({
-      qid: String(cell(row, 'Clefwork id') || ''), title: String(cell(row, 'Title') || ''), tool: String(cell(row, 'Tool') || ''),
-      count: Number(cell(row, 'Questions')) || null, created: ms(cell(row, 'First saved')), shared: ms(cell(row, 'Last shared')),
-      code: code, edit: String(cell(row, 'Editor address') || ''), pictures: String(cell(row, 'Pictures') || ''),
-    });
-  });
+  var t = clefworkTab_('Quizzes', 'quizzes');
+  var out = clefworkRows_(t).map(function (row) { return clefworkQuizOf_(row); }).filter(function (q) { return q.code; });
   return { ok: true, quizzes: out, version: CLEFWORK_SCRIPT_VERSION };
 }
 
-// ---------- helpers ----------
-// The tab for `k`, made if it is missing, with any missing headings added: {sheet, col: heading → column}.
-function clefworkTab_(k) {
-  var spec = CLEFWORK_TABS[k];
+function clefworkQuizOf_(row) {
+  var ms = function (v) { return v instanceof Date ? v.getTime() : (Number(v) || 0); };
+  return {
+    qid: String(row['Clefwork id'] || ''), title: String(row['Title'] || ''), tool: String(row['Tool'] || ''),
+    count: Number(row['Questions']) || null, created: ms(row['First saved'] || row['Added']), shared: ms(row['Last shared']),
+    code: String(row['Quiz code'] || '').trim(), edit: String(row['Editor address'] || ''), take: String(row['Student address'] || ''),
+    pictures: String(row['Pictures'] || ''),
+  };
+}
+
+// ---------- Classes ----------
+// Every class: {id, name, term, year, label, tab, responses}.
+function clefworkClasses_() {
+  var t = clefworkTab_('Classes', 'classes');
+  return clefworkRows_(t).filter(function (r) { return r['Class id']; }).map(function (r) {
+    return {
+      id: String(r['Class id']), name: String(r['Name'] || ''), term: String(r['Term'] || ''), year: Number(r['Year']) || 0,
+      label: String(r['Class'] || ''), tab: String(r['Quizzes tab'] || ''), responses: String(r['Responses tab'] || ''),
+      created: r['Created'] instanceof Date ? r['Created'].getTime() : 0,
+    };
+  });
+}
+function clefworkFind_(classes, id) {
+  for (var i = 0; i < classes.length; i++) if (classes[i].id === String(id)) return classes[i];
+  return null;
+}
+
+function clefworkListClasses_() {
   var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName(spec.name);
+  var out = clefworkClasses_().map(function (c) {
+    var sh = ss.getSheetByName(c.tab), rs = ss.getSheetByName(c.responses);
+    c.quizzes = sh ? clefworkRows_({ sheet: sh, col: clefworkHeads_(sh) }).map(clefworkQuizOf_).filter(function (q) { return q.code; }) : [];
+    c.gid = sh && sh.getSheetId ? sh.getSheetId() : null;
+    c.responsesGid = rs && rs.getSheetId ? rs.getSheetId() : null;
+    c.results = rs ? Math.max(rs.getLastRow() - 1, 0) : 0;
+    return c;
+  });
+  return { ok: true, classes: out, sheetUrl: ss.getUrl(), version: CLEFWORK_SCRIPT_VERSION };
+}
+
+function clefworkAddClass_(req) {
+  var name = clefworkClean_(req.name, 60);
+  var term = CLEFWORK_TERMS.indexOf(String(req.term)) >= 0 ? String(req.term) : '';
+  var year = Math.floor(Number(req.year));
+  if (!name) return { ok: false, error: 'no-name' };
+  if (!term || !(year >= 2000 && year <= 2200)) return { ok: false, error: 'bad-term' };
+  var classes = clefworkClasses_();
+  var label = name + ' · ' + term + ' ' + year;
+  for (var i = 0; i < classes.length; i++) {
+    if (classes[i].label.toLowerCase() === label.toLowerCase()) return { ok: false, error: 'exists', cls: classes[i] };
+  }
+  var id = clefworkId_();
+  var ss = SpreadsheetApp.getActive();
+  var tab = clefworkTabName_(ss, label);
+  clefworkTab_(tab, 'assignments');
+  var resp = clefworkTabName_(ss, label + ' · Responses');
+  clefworkTab_(resp, 'responses');
+  var t = clefworkTab_('Classes', 'classes');
+  var row = {};
+  row['Class'] = label; row['Term'] = term; row['Year'] = year; row['Name'] = name;
+  row['Quizzes tab'] = tab; row['Responses tab'] = resp; row['Created'] = new Date(); row['Class id'] = id;
+  clefworkAppend_(t, row);
+  return { ok: true, cls: { id: id, name: name, term: term, year: year, label: label, tab: tab, responses: resp, quizzes: [] }, version: CLEFWORK_SCRIPT_VERSION };
+}
+
+// The class again for another term or year: a new class with the same name and the same quizzes,
+// whose student links send results to the new class. Responses aren't copied.
+function clefworkCopyClass_(req) {
+  var from = clefworkFind_(clefworkClasses_(), req.id);
+  if (!from) return { ok: false, error: 'no-class' };
+  var made = clefworkAddClass_({ name: req.name || from.name, term: req.term, year: req.year });
+  if (!made.ok) return made;
+  var ss = SpreadsheetApp.getActive();
+  var src = ss.getSheetByName(from.tab);
+  var to = clefworkTab_(made.cls.tab, 'assignments');
+  var copied = 0;
+  if (src) {
+    clefworkRows_({ sheet: src, col: clefworkHeads_(src) }).map(clefworkQuizOf_).forEach(function (q) {
+      if (!q.code || !q.qid) return;
+      q.take = clefworkRetarget_(q.take, made.cls.id);
+      q.shared = Date.now();
+      clefworkPutQuiz_(to, q, {});
+      copied++;
+    });
+  }
+  made.cls.copied = copied;
+  return made;
+}
+// A student address that sends results to class `id`.
+function clefworkRetarget_(url, id) {
+  var s = String(url || '');
+  if (!s) return s;
+  return /[#&]cls=[A-Za-z0-9]*/.test(s) ? s.replace(/([#&])cls=[A-Za-z0-9]*/, '$1cls=' + id) : s + '&cls=' + id;
+}
+
+// ---------- Results ----------
+// A student finished a quiz. Their browser sends what their report code says; the report code itself
+// is kept too, so Clefwork's grade checker can confirm the score.
+function clefworkAddResult_(req) {
+  var r = req.result || {};
+  var student = clefworkClean_(r.name, 80);
+  var quizId = clefworkClean_(r.quizId, 40);
+  if (!student || !quizId) return { ok: false, error: 'bad-result' };
+  var classes = clefworkClasses_();
+  var c = r.cls ? clefworkFind_(classes, r.cls) : null;
+  var ss = SpreadsheetApp.getActive();
+  var tabName = c ? c.responses : 'One-time · Responses';
+  var t = clefworkTab_(tabName, 'responses');
+  // The same report sent twice (a page reloaded) is kept once.
+  var report = clefworkClean_(r.report, 20000);
+  var rows = clefworkRows_(t);
+  for (var i = 0; i < rows.length; i++) {
+    if (report && String(rows[i]['Report code']) === report) return { ok: true, attempt: Number(rows[i]['Attempt']) || 1, duplicate: true, version: CLEFWORK_SCRIPT_VERSION };
+  }
+  // Attempt: how many times this student has now sent this quiz to this class.
+  var who = student.toLowerCase().replace(/\s+/g, ' ');
+  var attempt = 1;
+  rows.forEach(function (row) {
+    if (String(row['Quiz id']) === quizId && String(row['Student']).toLowerCase().replace(/\s+/g, ' ') === who) attempt++;
+  });
+  var score = Number(r.score), outOf = Number(r.outOf);
+  var row = {};
+  row['Quiz'] = clefworkClean_(r.quizTitle, 120) || 'Untitled quiz';
+  row['Student'] = student;
+  row['Attempt'] = attempt;
+  row['Submitted'] = new Date();
+  row['Score'] = isFinite(score) ? Math.round(score * 100) / 100 : '';
+  row['Out of'] = isFinite(outOf) ? outOf : '';
+  row['Percent'] = isFinite(score) && outOf > 0 ? Math.round((score / outOf) * 1000) / 10 : '';
+  row['Time taken'] = clefworkClean_(r.time, 20);
+  row['Attempt on their device'] = Number(r.deviceAttempt) || '';
+  row['Report code'] = report;
+  row['Quiz id'] = quizId;
+  var at = clefworkAppend_(t, row);
+  clefworkLink_(t.sheet, at, t.col['Results link'], 'Open results', clefworkUrl_(r.link));
+  // Sorted by quiz, then student, then when.
+  var n = t.sheet.getLastRow() - 1;
+  if (n > 1 && t.sheet.getRange(2, 1, n, t.sheet.getLastColumn()).sort) {
+    t.sheet.getRange(2, 1, n, t.sheet.getLastColumn()).sort([
+      { column: t.col['Quiz'], ascending: true }, { column: t.col['Student'], ascending: true }, { column: t.col['Submitted'], ascending: true }]);
+  }
+  return { ok: true, attempt: attempt, version: CLEFWORK_SCRIPT_VERSION };
+}
+
+// ---------- helpers ----------
+// The tab called `name` (made if missing) with the columns of CLEFWORK_SPECS[kind]: {sheet, col: heading → column}.
+function clefworkTab_(name, kind) {
+  var spec = CLEFWORK_SPECS[kind];
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(name);
   var fresh = false;
   if (!sh) {
     // A brand-new Sheet's empty "Sheet1" becomes the first tab rather than staying beside it.
     var only = ss.getSheets();
-    if (only.length === 1 && only[0].getLastRow() === 0 && /^Sheet ?1$/i.test(only[0].getName())) { sh = only[0]; sh.setName(spec.name); }
-    else sh = ss.insertSheet(spec.name);
+    if (only.length === 1 && only[0].getLastRow() === 0 && /^Sheet ?1$/i.test(only[0].getName())) { sh = only[0]; sh.setName(name); }
+    else sh = ss.insertSheet(name);
     fresh = true;
   }
-  var width = Math.max(sh.getLastColumn(), 1);
-  var heads = sh.getRange(1, 1, 1, width).getValues()[0].map(function (v) { return String(v).trim(); });
-  var col = {};
-  heads.forEach(function (hd, i) { if (hd && !col[hd]) col[hd] = i + 1; });
-  var last = heads.reduce(function (m, hd, i) { return hd ? i + 1 : m; }, 0);
-  spec.cols.forEach(function (name) {
-    if (col[name]) return;
+  var col = clefworkHeads_(sh);
+  var last = 0;
+  Object.keys(col).forEach(function (k) { last = Math.max(last, col[k]); });
+  spec.cols.forEach(function (c) {
+    if (col[c]) return;
     last++;
-    sh.getRange(1, last).setValue(name);
-    col[name] = last;
-    if (spec.widths && spec.widths[name]) sh.setColumnWidth(last, spec.widths[name]);
+    sh.getRange(1, last).setValue(c);
+    col[c] = last;
+    if (spec.widths && spec.widths[c]) sh.setColumnWidth(last, spec.widths[c]);
   });
   if (fresh) {
     sh.setFrozenRows(1);
@@ -27321,24 +27746,73 @@ function clefworkTab_(k) {
   }
   return { sheet: sh, col: col };
 }
-
+function clefworkHeads_(sh) {
+  var width = Math.max(sh.getLastColumn(), 1);
+  var col = {};
+  sh.getRange(1, 1, 1, width).getValues()[0].forEach(function (v, i) { var hd = String(v).trim(); if (hd && !col[hd]) col[hd] = i + 1; });
+  return col;
+}
+// Every row below the headings, as {heading: value}.
+function clefworkRows_(t) {
+  var sh = t.sheet, n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  var width = sh.getLastColumn();
+  var names = {};
+  Object.keys(t.col).forEach(function (k) { names[t.col[k] - 1] = k; });
+  return sh.getRange(2, 1, n, width).getValues().map(function (vals) {
+    var o = {};
+    vals.forEach(function (v, i) { if (names[i]) o[names[i]] = v; });
+    return o;
+  });
+}
+// Add a row of {heading: value} at the end; returns its row number.
+function clefworkAppend_(t, obj) {
+  var sh = t.sheet, r = sh.getLastRow() + 1, width = Math.max(sh.getLastColumn(), 1);
+  var vals = [];
+  for (var i = 0; i < width; i++) vals.push('');
+  Object.keys(obj).forEach(function (k) {
+    if (!t.col[k]) return;
+    var v = obj[k];
+    vals[t.col[k] - 1] = typeof v === 'string' ? clefworkText_(v, 45000) : v;
+  });
+  sh.getRange(r, 1, 1, width).setValues([vals]);
+  return r;
+}
+function clefworkLink_(sh, r, c, text, url) {
+  if (!c || !url) return;
+  var cell = sh.getRange(r, c);
+  try { cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).setLinkUrl(url).build()); } catch (e) { cell.setValue(url); }
+}
+// A tab name that is allowed and not taken.
+function clefworkTabName_(ss, want) {
+  var base = String(want).replace(/[\[\]\*\?\/\\:]/g, '-').slice(0, 90).trim() || 'Class';
+  var name = base, n = 2;
+  while (ss.getSheetByName(name)) name = base + ' (' + (n++) + ')';
+  return name;
+}
 function clefworkColumn_(sh, c) {
   var n = sh.getLastRow() - 1;
   if (!c || n < 1) return [];
   return sh.getRange(2, c, n, 1).getValues().map(function (r) { return String(r[0]); });
 }
-
+function clefworkId_() {
+  var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = '';
+  for (var i = 0; i < 10; i++) s += a.charAt(Math.floor(Math.random() * a.length));
+  return s;
+}
+// Plain text from a student or teacher: one line, trimmed, no longer than max.
+function clefworkClean_(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max || 200);
+}
 // Text for a cell: never a formula (a leading = + - @ is written as text).
 function clefworkText_(v, max) {
   var s = String(v == null ? '' : v).slice(0, max || 500);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
-
 function clefworkUrl_(u) {
   var s = String(u || '');
   return /^https:\/\/[^\s]+$/.test(s) && s.length < 45000 ? s : '';
 }
-
 function clefworkJson_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }

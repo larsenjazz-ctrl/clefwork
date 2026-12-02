@@ -40,6 +40,14 @@ Once connected, every quiz the teacher shares — by copying its code or link, t
 
 The first Clefwork to connect gives the script a random teacher key, kept in that browser; reading or changing anything needs it. Another computer joins with the **connection code** (the address + `#key=…`), shown in the dialog and in the Sheet under **Clefwork → Show connection code**. **Clefwork → Forget the teacher key** disconnects every computer. `node tests/google-drive.js` runs the script against a pretend Sheet and the page's side against it.
 
+### Classes and responses
+
+With Google Drive connected, **Classes** (on the landing page, and the **Class** button in every builder) keeps the teacher's classes in the Sheet, each named by class, term and year ("MUS 121 · Fall 2026"). Terms follow the college calendar: Fall is September to December, Winter January to March, Spring April to June, Summer July and August. Each class gets two tabs: its quizzes, and its students' **Responses**. **Copy to a new term…** makes the class again for another term or year with the same quizzes, their student links pointed at the new class.
+
+In a builder, the **Class** button sets which class the quiz is for, or one-time use. Quiz links shared while connected carry the script's id and the class (`&to=…&cls=…`). When a student finishes, the page sends their name, score, time, results link and report code to the class's Responses tab (one-time quizzes to **One-time · Responses**) and says "Your result has been sent to your teacher." Each report is sent once; a result that can't go waits on the student's device for the next time Clefwork opens there. The script numbers attempts by student name and quiz, keeps the attempt number the student's device recorded beside it, and sorts the tab by quiz, then student, then time. Students can only add a result: reading anything needs the teacher key.
+
+On the landing page, **Your quizzes** can show the classes by **Year → Term → Class**, newest first with this term open, or **By date** as before.
+
 ### Total points
 
 Every tool's **Quiz rules** have a **Total points** box. Left empty, a quiz counts as it always has — a point for each question, or for each note, chord or answer in the tools that count those. With a total, every score is the student's share of it, however many ways a question can be marked: 80% of a 10-point quiz is 8, and 9 of 12 block chords right on a 5-point quiz is 3.75. The detail stays underneath (the chords right, the wrong notes, the questions fully correct). The total travels in the quiz code and in each report code, so the score is the same on the student's page, in the grade checker, the class summary and spreadsheet copy, and on the results page in SpeedGrader. It is the same number as **Points in Canvas** in Set up in Canvas, and it takes the place of the out-of-100 settings some tools have of their own. Teacher changes to block-chord marks change the share too.

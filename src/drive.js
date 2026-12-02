@@ -10,7 +10,7 @@
   const MQ = (root.MQ = root.MQ || {});
   const KEY = 'clefwork.drive', QUEUE = 'clefwork.drive-queue';
   // The script version this Clefwork expects; an older script still works for what it can do.
-  const WANT_VERSION = 1;
+  const WANT_VERSION = 2;
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } };
   const del = (k) => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } };
@@ -76,7 +76,7 @@
     flush();
     return c;
   }
-  function disconnect() { del(KEY); del(QUEUE); }
+  function disconnect() { del(KEY); del(QUEUE); del(CLASSES); }
 
   // ---------- quizzes ----------
   // Where links point: the hosted site, or the folder this page is in.
@@ -93,13 +93,92 @@
       else if (!pics) pictures = 'Not in the link: open it on the computer it was made on, or upload the score again';
       else pictures = 'In the links';
     }
+    const cls = q.cls || '';
     return {
       qid: q.qid, title: q.title || '', tool: q.tool || 'Clefwork', count: q.count == null ? null : q.count,
-      created: q.created || 0, shared: q.shared || Date.now(), code: q.code, pictures,
-      edit: b ? b + (q.page || 'clefwork.html') + '#edit=' + code + pics : '',
-      take: b ? b + 'take.html#take=' + code + pics : '',
+      created: q.created || 0, shared: q.shared || Date.now(), code: q.code, pictures, cls,
+      edit: b ? b + (q.page || 'clefwork.html') + '#edit=' + code + pics + (cls ? '&cls=' + cls : '') : '',
+      take: b ? b + 'take.html#take=' + code + pics + sendTail(cls) : '',
     };
   }
+
+  // ---------- where students' results go ----------
+  // A quiz link shared while connected carries the web app's id (&to=) and the class (&cls=), so the
+  // student's page can send their result to the teacher's Sheet when they finish.
+  function sendTail(cls) {
+    const c = config();
+    const m = c && c.url.match(/\/(?:a\/macros\/([^/]+)|macros)\/s\/([A-Za-z0-9_-]+)\/exec$/);
+    if (!m) return '';
+    return '&to=' + (m[1] ? m[1] + '~' : '') + m[2] + (cls ? '&cls=' + cls : '');
+  }
+  function destUrl(to) {
+    const m = String(to || '').match(/^(?:([A-Za-z0-9.-]+)~)?([A-Za-z0-9_-]{20,})$/);
+    if (!m) return '';
+    return 'https://script.google.com/' + (m[1] ? 'a/macros/' + m[1] : 'macros') + '/s/' + m[2] + '/exec';
+  }
+  // Send one student's result. Each report goes once; one that can't go now waits on the student's
+  // device and goes the next time a Clefwork page opens there. Resolves to {attempt} or throws.
+  const OUTBOX = 'clefwork.drive-outbox', SENT = 'clefwork.drive-sent';
+  async function sendResult(to, result) {
+    const url = destUrl(to);
+    if (!url || !result || !result.report) throw Object.assign(new Error('no-destination'), { code: 'no-destination' });
+    const sent = get(SENT, {}) || {};
+    if (sent[result.report]) return sent[result.report];
+    const box = get(OUTBOX, {}) || {};
+    box[result.report] = { to, result };
+    set(OUTBOX, box);
+    const data = await post(url, { action: 'addResult', result }, 30000);
+    if (!data.ok) throw Object.assign(new Error(data.error || 'failed'), { code: data.error || 'failed' });
+    const done = { attempt: data.attempt || 1, at: Date.now() };
+    const now = get(SENT, {}) || {};
+    now[result.report] = done;
+    // Keep the last 200, so the list doesn't grow without end.
+    const keys = Object.keys(now);
+    if (keys.length > 200) keys.sort((a, b) => now[a].at - now[b].at).slice(0, keys.length - 200).forEach((k) => delete now[k]);
+    set(SENT, now);
+    const left = get(OUTBOX, {}) || {};
+    delete left[result.report];
+    Object.keys(left).length ? set(OUTBOX, left) : del(OUTBOX);
+    return done;
+  }
+  const resultSent = (report) => (get(SENT, {}) || {})[report] || null;
+  function flushOutbox() {
+    const box = get(OUTBOX, {}) || {};
+    Object.values(box).forEach((x) => { sendResult(x.to, x.result).catch(() => {}); });
+  }
+
+  // ---------- classes ----------
+  // Terms: Winter is January to March, Spring April to June, Summer July and August, Fall September
+  // to December.
+  const TERMS = ['Winter', 'Spring', 'Summer', 'Fall'];
+  function termOf(date) {
+    const d = date ? new Date(date) : new Date();
+    const m = d.getMonth();
+    return { term: m <= 2 ? 'Winter' : m <= 5 ? 'Spring' : m <= 7 ? 'Summer' : 'Fall', year: d.getFullYear() };
+  }
+  // Later terms sort higher: Fall 2026 > Summer 2026 > Winter 2026 > Fall 2025.
+  const termRank = (term, year) => (Number(year) || 0) * 4 + Math.max(0, TERMS.indexOf(term));
+  const CLASSES = 'clefwork.drive-classes';
+  const classes = () => { const c = get(CLASSES, null); return c && Array.isArray(c.list) ? c.list : []; };
+  const classById = (id) => classes().find((c) => c.id === id) || null;
+  const sortClasses = (list) => list.slice().sort((a, b) => termRank(b.term, b.year) - termRank(a.term, a.year) || String(a.name).localeCompare(String(b.name)));
+  async function refreshClasses() {
+    const d = await call('listClasses');
+    set(CLASSES, { list: d.classes || [], sheetUrl: d.sheetUrl || '', at: Date.now() });
+    return d.classes || [];
+  }
+  async function addClass(name, term, year) {
+    const d = await call('addClass', { name, term, year });
+    await refreshClasses().catch(() => {});
+    return d.cls;
+  }
+  async function copyClass(id, term, year) {
+    const d = await call('copyClass', { id, term, year });
+    await refreshClasses().catch(() => {});
+    return d.cls;
+  }
+  // A link straight to a tab of the Sheet.
+  const tabLink = (gid) => { const c = get(CLASSES, null); const u = (c && c.sheetUrl) || (config() || {}).sheetUrl || ''; return u && gid != null ? u.replace(/#.*$/, '') + '#gid=' + gid : u; };
   // Rows waiting to go up (the computer was offline, or Google didn't answer), by quiz id.
   function queue(rows) {
     const q = get(QUEUE, {}) || {};
@@ -292,7 +371,109 @@
     return dlg;
   }
 
-  MQ.drive = { WANT_VERSION, parseConnect, newKey, config, connectionCode, connect, disconnect, call, quizRow, saveQuizzes, flush, listQuizzes, importQuizzes, openDialog, connected: () => !!config() };
+  // ---------- the Classes dialog ----------
+  // opts: { current: class id in use, onPick(id) to choose a class for the quiz in the builder, onChange(), toast(msg, tone) }
+  function openClasses(opts) {
+    opts = opts || {};
+    const dlg = el('dialog', { class: 'ex-dialog drive-dialog classes-dialog', 'aria-labelledby': 'cl-title' });
+    const status = el('div', { class: 'ex-status', role: 'status' });
+    const say = (tone, ...kids) => { status.className = 'ex-status' + (tone ? ' is-' + tone : ''); status.replaceChildren(...kids.map((k) => (k.nodeType ? k : document.createTextNode(String(k))))); };
+    const body = el('div', { class: 'drive-body' });
+    const now = termOf();
+    const termPick = (id, value) => { const sel = el('select', { id }); TERMS.slice().reverse().forEach((t) => { const o = el('option', null, t); o.value = t; sel.append(o); }); sel.value = value; return sel; };
+    const yearIn = (id, value) => { const i = el('input', { type: 'number', id, min: 2000, max: 2200, step: 1, class: 'cl-year' }); i.value = value; return i; };
+    const changed = () => { if (opts.onChange) opts.onChange(); };
+    const errText = (e) => (e && e.code === 'exists' ? 'That class is already there.' : e && e.code === 'unknown-action' ? 'Your Sheet has an older Clefwork script. Update it from the Google Drive dialog (The Clefwork script), then try again.' : why(e));
+    function draw() {
+      if (!config()) {
+        body.replaceChildren(
+          el('p', { class: 'help' }, 'Classes live in your Google Sheet: each class gets a tab of its quizzes and a tab of its students’ results. Connect Google Drive first.'),
+          el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn btn-primary', onclick: () => { dlg.close(); openDialog({ toast: opts.toast, onClose: () => openClasses(opts) }); } }, 'Connect Google Drive')));
+        return;
+      }
+      const name = el('input', { type: 'text', id: 'cl-name', maxlength: 60, placeholder: 'e.g. MUS 121 Theory I', autocomplete: 'off' });
+      const term = termPick('cl-term', now.term), year = yearIn('cl-year', now.year);
+      const add = el('button', { type: 'button', class: 'btn btn-primary' }, 'Add class');
+      add.addEventListener('click', async () => {
+        if (!name.value.trim()) { say('bad', 'Type the class name first.'); name.focus(); return; }
+        add.disabled = true; say('', 'Adding the class to your Sheet…');
+        try {
+          const c = await addClass(name.value.trim(), term.value, Number(year.value));
+          say('good', `Added ${c.label}.`);
+          if (opts.onPick && !opts.current) { opts.current = c.id; opts.onPick(c.id); }
+          changed(); draw();
+        } catch (e) { say('bad', errText(e)); } finally { add.disabled = false; }
+      });
+      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
+      const list = el('div', { class: 'cl-list' });
+      const all = sortClasses(classes());
+      if (!all.length) list.append(el('p', { class: 'help' }, 'No classes yet. Add one above: its quizzes and its students’ results each get their own tab in your Sheet.'));
+      let lastYear = null, lastTerm = null, group = null;
+      all.forEach((c) => {
+        if (c.year !== lastYear) { list.append(el('h3', { class: 'cl-year-h' }, String(c.year))); lastYear = c.year; lastTerm = null; }
+        if (c.term !== lastTerm) {
+          group = el('div', { class: 'cl-term' }, el('div', { class: 'mini-label' }, c.term + (c.term === now.term && c.year === now.year ? ' · now' : '')));
+          list.append(group); lastTerm = c.term;
+        }
+        const n = (c.quizzes || []).length;
+        const copyRow = el('div', { class: 'cl-copy', hidden: true });
+        const t2 = termPick('cl-t-' + c.id, now.term === c.term && now.year === c.year ? TERMS[(TERMS.indexOf(c.term) + 1) % 4] : now.term);
+        const y2 = yearIn('cl-y-' + c.id, now.term === c.term && now.year === c.year && c.term === 'Fall' ? c.year + 1 : now.year);
+        const go = el('button', { type: 'button', class: 'btn sm btn-primary' }, 'Copy');
+        go.addEventListener('click', async () => {
+          go.disabled = true; say('', `Copying ${c.name} to ${t2.value} ${y2.value}…`);
+          try {
+            const made = await copyClass(c.id, t2.value, Number(y2.value));
+            say('good', `Made ${made.label} with ${made.copied || 0} quiz${made.copied === 1 ? '' : 'zes'} from ${c.label}. Its student links send results to the new class.`);
+            changed(); draw();
+          } catch (e) { say('bad', errText(e)); } finally { go.disabled = false; }
+        });
+        copyRow.append(el('span', { class: 'help' }, 'Copy to'), t2, y2, go);
+        const row = el('div', { class: 'cl-row' + (opts.current === c.id ? ' is-current' : '') },
+          el('div', { class: 'cl-main' },
+            el('strong', null, c.name),
+            el('span', { class: 'help' }, `${n} quiz${n === 1 ? '' : 'zes'} · ${c.results || 0} result${c.results === 1 ? '' : 's'}`),
+            el('span', { class: 'cl-links' },
+              c.gid != null ? el('a', { href: tabLink(c.gid), target: '_blank', rel: 'noopener' }, 'Quizzes tab ↗') : null,
+              c.responsesGid != null ? el('a', { href: tabLink(c.responsesGid), target: '_blank', rel: 'noopener' }, 'Responses tab ↗') : null)),
+          el('div', { class: 'cl-acts' },
+            opts.onPick ? el('button', { type: 'button', class: 'btn sm' + (opts.current === c.id ? ' btn-primary' : ''), onclick: () => { opts.current = c.id; opts.onPick(c.id); draw(); say('good', `This quiz is now in ${c.label}.`); } }, opts.current === c.id ? 'This quiz’s class' : 'Use for this quiz') : null,
+            el('button', { type: 'button', class: 'btn sm btn-quiet', onclick: () => { copyRow.hidden = !copyRow.hidden; } }, 'Copy to a new term…')),
+          copyRow);
+        group.append(row);
+      });
+      body.replaceChildren(
+        el('div', { class: 'ex-ask' },
+          el('strong', null, 'Add a class'),
+          el('div', { class: 'cl-add' },
+            el('label', { class: 'fld', for: 'cl-name' }, el('span', { class: 'mini-label' }, 'Class'), name),
+            el('label', { class: 'fld', for: 'cl-term' }, el('span', { class: 'mini-label' }, 'Term'), term),
+            el('label', { class: 'fld', for: 'cl-year' }, el('span', { class: 'mini-label' }, 'Year'), year)),
+          el('div', { class: 'btn-row' }, add)),
+        opts.onPick ? el('div', { class: 'btn-row' }, el('button', { type: 'button', class: 'btn sm' + (!opts.current ? ' btn-primary' : ''), onclick: () => { opts.current = ''; opts.onPick(''); draw(); say('good', 'This quiz is for one-time use, in no class.'); } }, !opts.current ? 'One-time use (no class) ✓' : 'Make this quiz one-time use (no class)')) : null,
+        list);
+    }
+    dlg.append(
+      el('div', { class: 'ex-head' }, el('h2', { id: 'cl-title' }, 'Classes'), el('button', { type: 'button', class: 'btn btn-quiet sm', 'aria-label': 'Close', onclick: () => dlg.close() }, '✕')),
+      el('p', { class: 'help' }, 'Terms: Fall is September to December, Winter January to March, Spring April to June, Summer July and August.'),
+      status, body);
+    dlg.addEventListener('close', () => { dlg.remove(); if (opts.onClose) opts.onClose(); });
+    draw();
+    document.body.append(dlg);
+    dlg.showModal();
+    if (config()) {
+      say('', 'Reading your classes from the Sheet…');
+      refreshClasses().then(() => { say(''); draw(); changed(); }).catch((e) => say('bad', errText(e)));
+    }
+    return dlg;
+  }
+
+  MQ.drive = {
+    WANT_VERSION, parseConnect, newKey, config, connectionCode, connect, disconnect, call, quizRow, saveQuizzes, flush, listQuizzes, importQuizzes, openDialog,
+    sendTail, destUrl, sendResult, resultSent, flushOutbox,
+    TERMS, termOf, termRank, classes, classById, sortClasses, refreshClasses, addClass, copyClass, tabLink, openClasses,
+    connected: () => !!config(),
+  };
   // A quiz that couldn't be saved last time goes up when a page opens.
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') setTimeout(() => { const p = flush(); if (p) p.catch(() => {}); }, 1500);
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') setTimeout(() => { const p = flush(); if (p) p.catch(() => {}); flushOutbox(); }, 1500);
 })(typeof window !== 'undefined' ? window : globalThis);

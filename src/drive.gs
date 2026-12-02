@@ -8,22 +8,40 @@
  * It only ever opens the Sheet it is attached to (@OnlyCurrentDoc). The first Clefwork to connect
  * gives the script a teacher key; after that, reading or changing anything needs that key. Keep the
  * key to yourself: Clefwork shows it as part of a "connection code" for your other computers.
+ * Without the key, the one thing anyone can do is add a student's result to a Responses tab.
+ *
+ * Tabs: Quizzes (every quiz you share), Classes (one row per class), and for each class a tab of
+ * its quizzes ("MUS 121 · Fall 2026") and a tab of its students' results ("MUS 121 · Fall 2026 ·
+ * Responses"). Results from quizzes not in a class go to "One-time · Responses".
  *
  * @OnlyCurrentDoc
  */
-var CLEFWORK_SCRIPT_VERSION = 1;
+var CLEFWORK_SCRIPT_VERSION = 2;
 
-// Each tab: its name and its columns, in order. Columns are found by their heading, so a tab you
+// Each kind of tab: its columns, in order. Columns are found by their heading, so a tab you
 // rearrange or add columns to still works; Clefwork adds any heading that is missing.
-var CLEFWORK_TABS = {
+var CLEFWORK_SPECS = {
   quizzes: {
-    name: 'Quizzes',
-    cols: ['Title', 'Tool', 'Questions', 'First saved', 'Last shared', 'Open in editor', 'Student link',
-      'Quiz code', 'Pictures', 'Clefwork id', 'Editor address'],
-    widths: { 'Title': 260, 'Tool': 170, 'Questions': 90, 'First saved': 130, 'Last shared': 130, 'Open in editor': 120,
-      'Student link': 110, 'Quiz code': 220, 'Pictures': 200, 'Clefwork id': 120, 'Editor address': 220 },
+    cols: ['Title', 'Tool', 'Questions', 'Class', 'First saved', 'Last shared', 'Open in editor', 'Student link',
+      'Quiz code', 'Pictures', 'Clefwork id', 'Editor address', 'Student address'],
+    widths: { 'Title': 260, 'Tool': 170, 'Class': 200, 'Quiz code': 220, 'Pictures': 200, 'Editor address': 220, 'Student address': 220 },
+  },
+  classes: {
+    cols: ['Class', 'Term', 'Year', 'Name', 'Quizzes tab', 'Responses tab', 'Created', 'Class id'],
+    widths: { 'Class': 240, 'Name': 200, 'Quizzes tab': 240, 'Responses tab': 280 },
+  },
+  assignments: {
+    cols: ['Title', 'Tool', 'Questions', 'Added', 'Last shared', 'Open in editor', 'Student link', 'Quiz code',
+      'Clefwork id', 'Editor address', 'Student address'],
+    widths: { 'Title': 260, 'Tool': 170, 'Quiz code': 220, 'Editor address': 220, 'Student address': 220 },
+  },
+  responses: {
+    cols: ['Quiz', 'Student', 'Attempt', 'Submitted', 'Score', 'Out of', 'Percent', 'Time taken', 'Results link',
+      'Attempt on their device', 'Report code', 'Quiz id'],
+    widths: { 'Quiz': 240, 'Student': 200, 'Submitted': 150, 'Results link': 110, 'Report code': 220 },
   },
 };
+var CLEFWORK_TERMS = ['Winter', 'Spring', 'Summer', 'Fall'];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Clefwork')
@@ -36,7 +54,8 @@ function onOpen() {
 
 // Run once from the editor (or the Clefwork menu): asks Google for permission and makes the tabs.
 function clefworkSetup() {
-  Object.keys(CLEFWORK_TABS).forEach(function (k) { clefworkTab_(k); });
+  clefworkTab_('Quizzes', 'quizzes');
+  clefworkTab_('Classes', 'classes');
   try {
     SpreadsheetApp.getUi().alert('Clefwork',
       'This Sheet is ready. Next: Deploy → New deployment → Web app, with "Execute as: Me" and ' +
@@ -74,7 +93,7 @@ function doPost(e) {
   var req;
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return clefworkJson_({ ok: false, error: 'bad-request' }); }
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return clefworkJson_({ ok: false, error: 'busy' });
+  if (!lock.tryLock(25000)) return clefworkJson_({ ok: false, error: 'busy' });
   try {
     return clefworkJson_(clefworkHandle_(req));
   } catch (err) {
@@ -88,6 +107,7 @@ function clefworkHandle_(req) {
   var action = String(req.action || '');
   var props = PropertiesService.getScriptProperties();
   var key = props.getProperty('TEACHER_KEY');
+  var v = CLEFWORK_SCRIPT_VERSION;
   if (action === 'connect') {
     var given = String(req.key || '');
     if (!/^[A-Za-z0-9_-]{20,64}$/.test(given)) return { ok: false, error: 'bad-key' };
@@ -98,105 +118,245 @@ function clefworkHandle_(req) {
     }
     if (given !== key) return { ok: false, error: 'taken' };
     if (req.url && /^https:\/\/script\.google\.com\//.test(req.url)) props.setProperty('WEB_APP_URL', String(req.url));
-    Object.keys(CLEFWORK_TABS).forEach(function (k) { clefworkTab_(k); });
+    clefworkTab_('Quizzes', 'quizzes');
+    clefworkTab_('Classes', 'classes');
     var ss = SpreadsheetApp.getActive();
-    return { ok: true, version: CLEFWORK_SCRIPT_VERSION, sheetName: ss.getName(), sheetUrl: ss.getUrl() };
+    return { ok: true, version: v, sheetName: ss.getName(), sheetUrl: ss.getUrl() };
   }
-  if (action === 'ping') return { ok: true, version: CLEFWORK_SCRIPT_VERSION };
+  if (action === 'ping') return { ok: true, version: v };
+  // A student's result: the only thing that needs no key.
+  if (action === 'addResult') return clefworkAddResult_(req);
   // Everything else is the teacher's, and needs the key.
   if (!key || String(req.key || '') !== key) return { ok: false, error: 'not-allowed' };
   if (action === 'saveQuizzes') return clefworkSaveQuizzes_(req.quizzes || []);
   if (action === 'listQuizzes') return clefworkListQuizzes_();
-  return { ok: false, error: 'unknown-action', version: CLEFWORK_SCRIPT_VERSION };
+  if (action === 'listClasses') return clefworkListClasses_();
+  if (action === 'addClass') return clefworkAddClass_(req);
+  if (action === 'copyClass') return clefworkCopyClass_(req);
+  return { ok: false, error: 'unknown-action', version: v };
 }
 
 // ---------- Quizzes ----------
 function clefworkSaveQuizzes_(list) {
-  var t = clefworkTab_('quizzes');
-  var col = t.col, sh = t.sheet;
-  var ids = clefworkColumn_(sh, col['Clefwork id']);
+  var t = clefworkTab_('Quizzes', 'quizzes');
+  var classes = clefworkClasses_();
   var saved = 0;
-  var width = Math.max(sh.getLastColumn(), 1);
   list.slice(0, 200).forEach(function (q) {
     if (!q || !q.qid || !q.code) return;
-    var qid = String(q.qid).slice(0, 40);
-    var at = ids.indexOf(qid);
-    var r;
-    if (at < 0) { r = sh.getLastRow() + 1; ids.push(qid); } else r = at + 2;
-    // One write for the row (keeping anything in columns Clefwork doesn't fill), then the two links.
-    var range = sh.getRange(r, 1, 1, width);
-    var vals = at < 0 ? range.getValues()[0].map(function () { return ''; }) : range.getValues()[0];
-    var put = function (name, v) { if (col[name]) vals[col[name] - 1] = v; };
-    put('Title', clefworkText_(q.title, 200) || 'Untitled quiz');
-    put('Tool', clefworkText_(q.tool, 60));
-    put('Questions', Number(q.count) || '');
-    if (at < 0 || !(col['First saved'] && vals[col['First saved'] - 1])) put('First saved', q.created ? new Date(Number(q.created)) : new Date());
-    put('Last shared', q.shared ? new Date(Number(q.shared)) : new Date());
-    put('Open in editor', '');
-    put('Student link', '');
-    put('Quiz code', clefworkText_(q.code, 45000));
-    put('Pictures', clefworkText_(q.pictures, 300));
-    put('Clefwork id', qid);
-    put('Editor address', clefworkUrl_(q.edit));
-    range.setValues([vals]);
-    var link = function (name, text, url) {
-      if (!col[name] || !url) return;
-      var cell = sh.getRange(r, col[name]);
-      try { cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).setLinkUrl(url).build()); } catch (e) { cell.setValue(url); }
-    };
-    link('Open in editor', 'Open in editor', clefworkUrl_(q.edit));
-    link('Student link', 'Take it', clefworkUrl_(q.take));
+    var c = q.cls ? clefworkFind_(classes, q.cls) : null;
+    clefworkPutQuiz_(t, q, { 'Class': c ? c.label : (q.cls ? '' : 'One-time') });
+    // A quiz in a class is listed on the class's tab too.
+    if (c) clefworkPutQuiz_(clefworkTab_(c.tab, 'assignments'), q, {});
     saved++;
   });
   return { ok: true, saved: saved, version: CLEFWORK_SCRIPT_VERSION };
 }
 
+// Write quiz q into its row of tab t (found by Clefwork id, or added at the end).
+function clefworkPutQuiz_(t, q, more) {
+  var sh = t.sheet, col = t.col;
+  var qid = String(q.qid).slice(0, 40);
+  var ids = clefworkColumn_(sh, col['Clefwork id']);
+  var at = ids.indexOf(qid);
+  var r = at < 0 ? sh.getLastRow() + 1 : at + 2;
+  var width = Math.max(sh.getLastColumn(), 1);
+  // One write for the row (keeping anything in columns Clefwork doesn't fill), then the two links.
+  var range = sh.getRange(r, 1, 1, width);
+  var vals = at < 0 ? range.getValues()[0].map(function () { return ''; }) : range.getValues()[0];
+  var put = function (name, val) { if (col[name]) vals[col[name] - 1] = val; };
+  var has = function (name) { return col[name] && vals[col[name] - 1]; };
+  put('Title', clefworkText_(q.title, 200) || 'Untitled quiz');
+  put('Tool', clefworkText_(q.tool, 60));
+  put('Questions', Number(q.count) || '');
+  if (!has('First saved')) put('First saved', q.created ? new Date(Number(q.created)) : new Date());
+  if (!has('Added')) put('Added', new Date());
+  put('Last shared', q.shared ? new Date(Number(q.shared)) : new Date());
+  put('Open in editor', '');
+  put('Student link', '');
+  put('Quiz code', clefworkText_(q.code, 45000));
+  put('Pictures', clefworkText_(q.pictures, 300));
+  put('Clefwork id', qid);
+  put('Editor address', clefworkUrl_(q.edit));
+  put('Student address', clefworkUrl_(q.take));
+  Object.keys(more || {}).forEach(function (k) { put(k, clefworkText_(more[k], 200)); });
+  range.setValues([vals]);
+  clefworkLink_(sh, r, col['Open in editor'], 'Open in editor', clefworkUrl_(q.edit));
+  clefworkLink_(sh, r, col['Student link'], 'Take it', clefworkUrl_(q.take));
+}
+
 function clefworkListQuizzes_() {
-  var t = clefworkTab_('quizzes');
-  var sh = t.sheet, col = t.col, n = sh.getLastRow() - 1;
-  if (n < 1) return { ok: true, quizzes: [], version: CLEFWORK_SCRIPT_VERSION };
-  var width = sh.getLastColumn();
-  var rows = sh.getRange(2, 1, n, width).getValues();
-  var cell = function (row, name) { return col[name] ? row[col[name] - 1] : ''; };
-  var ms = function (v) { return v instanceof Date ? v.getTime() : (Number(v) || 0); };
-  var out = [];
-  rows.forEach(function (row) {
-    var code = String(cell(row, 'Quiz code') || '').trim();
-    if (!code) return;
-    out.push({
-      qid: String(cell(row, 'Clefwork id') || ''), title: String(cell(row, 'Title') || ''), tool: String(cell(row, 'Tool') || ''),
-      count: Number(cell(row, 'Questions')) || null, created: ms(cell(row, 'First saved')), shared: ms(cell(row, 'Last shared')),
-      code: code, edit: String(cell(row, 'Editor address') || ''), pictures: String(cell(row, 'Pictures') || ''),
-    });
-  });
+  var t = clefworkTab_('Quizzes', 'quizzes');
+  var out = clefworkRows_(t).map(function (row) { return clefworkQuizOf_(row); }).filter(function (q) { return q.code; });
   return { ok: true, quizzes: out, version: CLEFWORK_SCRIPT_VERSION };
 }
 
-// ---------- helpers ----------
-// The tab for `k`, made if it is missing, with any missing headings added: {sheet, col: heading → column}.
-function clefworkTab_(k) {
-  var spec = CLEFWORK_TABS[k];
+function clefworkQuizOf_(row) {
+  var ms = function (v) { return v instanceof Date ? v.getTime() : (Number(v) || 0); };
+  return {
+    qid: String(row['Clefwork id'] || ''), title: String(row['Title'] || ''), tool: String(row['Tool'] || ''),
+    count: Number(row['Questions']) || null, created: ms(row['First saved'] || row['Added']), shared: ms(row['Last shared']),
+    code: String(row['Quiz code'] || '').trim(), edit: String(row['Editor address'] || ''), take: String(row['Student address'] || ''),
+    pictures: String(row['Pictures'] || ''),
+  };
+}
+
+// ---------- Classes ----------
+// Every class: {id, name, term, year, label, tab, responses}.
+function clefworkClasses_() {
+  var t = clefworkTab_('Classes', 'classes');
+  return clefworkRows_(t).filter(function (r) { return r['Class id']; }).map(function (r) {
+    return {
+      id: String(r['Class id']), name: String(r['Name'] || ''), term: String(r['Term'] || ''), year: Number(r['Year']) || 0,
+      label: String(r['Class'] || ''), tab: String(r['Quizzes tab'] || ''), responses: String(r['Responses tab'] || ''),
+      created: r['Created'] instanceof Date ? r['Created'].getTime() : 0,
+    };
+  });
+}
+function clefworkFind_(classes, id) {
+  for (var i = 0; i < classes.length; i++) if (classes[i].id === String(id)) return classes[i];
+  return null;
+}
+
+function clefworkListClasses_() {
   var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName(spec.name);
+  var out = clefworkClasses_().map(function (c) {
+    var sh = ss.getSheetByName(c.tab), rs = ss.getSheetByName(c.responses);
+    c.quizzes = sh ? clefworkRows_({ sheet: sh, col: clefworkHeads_(sh) }).map(clefworkQuizOf_).filter(function (q) { return q.code; }) : [];
+    c.gid = sh && sh.getSheetId ? sh.getSheetId() : null;
+    c.responsesGid = rs && rs.getSheetId ? rs.getSheetId() : null;
+    c.results = rs ? Math.max(rs.getLastRow() - 1, 0) : 0;
+    return c;
+  });
+  return { ok: true, classes: out, sheetUrl: ss.getUrl(), version: CLEFWORK_SCRIPT_VERSION };
+}
+
+function clefworkAddClass_(req) {
+  var name = clefworkClean_(req.name, 60);
+  var term = CLEFWORK_TERMS.indexOf(String(req.term)) >= 0 ? String(req.term) : '';
+  var year = Math.floor(Number(req.year));
+  if (!name) return { ok: false, error: 'no-name' };
+  if (!term || !(year >= 2000 && year <= 2200)) return { ok: false, error: 'bad-term' };
+  var classes = clefworkClasses_();
+  var label = name + ' · ' + term + ' ' + year;
+  for (var i = 0; i < classes.length; i++) {
+    if (classes[i].label.toLowerCase() === label.toLowerCase()) return { ok: false, error: 'exists', cls: classes[i] };
+  }
+  var id = clefworkId_();
+  var ss = SpreadsheetApp.getActive();
+  var tab = clefworkTabName_(ss, label);
+  clefworkTab_(tab, 'assignments');
+  var resp = clefworkTabName_(ss, label + ' · Responses');
+  clefworkTab_(resp, 'responses');
+  var t = clefworkTab_('Classes', 'classes');
+  var row = {};
+  row['Class'] = label; row['Term'] = term; row['Year'] = year; row['Name'] = name;
+  row['Quizzes tab'] = tab; row['Responses tab'] = resp; row['Created'] = new Date(); row['Class id'] = id;
+  clefworkAppend_(t, row);
+  return { ok: true, cls: { id: id, name: name, term: term, year: year, label: label, tab: tab, responses: resp, quizzes: [] }, version: CLEFWORK_SCRIPT_VERSION };
+}
+
+// The class again for another term or year: a new class with the same name and the same quizzes,
+// whose student links send results to the new class. Responses aren't copied.
+function clefworkCopyClass_(req) {
+  var from = clefworkFind_(clefworkClasses_(), req.id);
+  if (!from) return { ok: false, error: 'no-class' };
+  var made = clefworkAddClass_({ name: req.name || from.name, term: req.term, year: req.year });
+  if (!made.ok) return made;
+  var ss = SpreadsheetApp.getActive();
+  var src = ss.getSheetByName(from.tab);
+  var to = clefworkTab_(made.cls.tab, 'assignments');
+  var copied = 0;
+  if (src) {
+    clefworkRows_({ sheet: src, col: clefworkHeads_(src) }).map(clefworkQuizOf_).forEach(function (q) {
+      if (!q.code || !q.qid) return;
+      q.take = clefworkRetarget_(q.take, made.cls.id);
+      q.shared = Date.now();
+      clefworkPutQuiz_(to, q, {});
+      copied++;
+    });
+  }
+  made.cls.copied = copied;
+  return made;
+}
+// A student address that sends results to class `id`.
+function clefworkRetarget_(url, id) {
+  var s = String(url || '');
+  if (!s) return s;
+  return /[#&]cls=[A-Za-z0-9]*/.test(s) ? s.replace(/([#&])cls=[A-Za-z0-9]*/, '$1cls=' + id) : s + '&cls=' + id;
+}
+
+// ---------- Results ----------
+// A student finished a quiz. Their browser sends what their report code says; the report code itself
+// is kept too, so Clefwork's grade checker can confirm the score.
+function clefworkAddResult_(req) {
+  var r = req.result || {};
+  var student = clefworkClean_(r.name, 80);
+  var quizId = clefworkClean_(r.quizId, 40);
+  if (!student || !quizId) return { ok: false, error: 'bad-result' };
+  var classes = clefworkClasses_();
+  var c = r.cls ? clefworkFind_(classes, r.cls) : null;
+  var ss = SpreadsheetApp.getActive();
+  var tabName = c ? c.responses : 'One-time · Responses';
+  var t = clefworkTab_(tabName, 'responses');
+  // The same report sent twice (a page reloaded) is kept once.
+  var report = clefworkClean_(r.report, 20000);
+  var rows = clefworkRows_(t);
+  for (var i = 0; i < rows.length; i++) {
+    if (report && String(rows[i]['Report code']) === report) return { ok: true, attempt: Number(rows[i]['Attempt']) || 1, duplicate: true, version: CLEFWORK_SCRIPT_VERSION };
+  }
+  // Attempt: how many times this student has now sent this quiz to this class.
+  var who = student.toLowerCase().replace(/\s+/g, ' ');
+  var attempt = 1;
+  rows.forEach(function (row) {
+    if (String(row['Quiz id']) === quizId && String(row['Student']).toLowerCase().replace(/\s+/g, ' ') === who) attempt++;
+  });
+  var score = Number(r.score), outOf = Number(r.outOf);
+  var row = {};
+  row['Quiz'] = clefworkClean_(r.quizTitle, 120) || 'Untitled quiz';
+  row['Student'] = student;
+  row['Attempt'] = attempt;
+  row['Submitted'] = new Date();
+  row['Score'] = isFinite(score) ? Math.round(score * 100) / 100 : '';
+  row['Out of'] = isFinite(outOf) ? outOf : '';
+  row['Percent'] = isFinite(score) && outOf > 0 ? Math.round((score / outOf) * 1000) / 10 : '';
+  row['Time taken'] = clefworkClean_(r.time, 20);
+  row['Attempt on their device'] = Number(r.deviceAttempt) || '';
+  row['Report code'] = report;
+  row['Quiz id'] = quizId;
+  var at = clefworkAppend_(t, row);
+  clefworkLink_(t.sheet, at, t.col['Results link'], 'Open results', clefworkUrl_(r.link));
+  // Sorted by quiz, then student, then when.
+  var n = t.sheet.getLastRow() - 1;
+  if (n > 1 && t.sheet.getRange(2, 1, n, t.sheet.getLastColumn()).sort) {
+    t.sheet.getRange(2, 1, n, t.sheet.getLastColumn()).sort([
+      { column: t.col['Quiz'], ascending: true }, { column: t.col['Student'], ascending: true }, { column: t.col['Submitted'], ascending: true }]);
+  }
+  return { ok: true, attempt: attempt, version: CLEFWORK_SCRIPT_VERSION };
+}
+
+// ---------- helpers ----------
+// The tab called `name` (made if missing) with the columns of CLEFWORK_SPECS[kind]: {sheet, col: heading → column}.
+function clefworkTab_(name, kind) {
+  var spec = CLEFWORK_SPECS[kind];
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(name);
   var fresh = false;
   if (!sh) {
     // A brand-new Sheet's empty "Sheet1" becomes the first tab rather than staying beside it.
     var only = ss.getSheets();
-    if (only.length === 1 && only[0].getLastRow() === 0 && /^Sheet ?1$/i.test(only[0].getName())) { sh = only[0]; sh.setName(spec.name); }
-    else sh = ss.insertSheet(spec.name);
+    if (only.length === 1 && only[0].getLastRow() === 0 && /^Sheet ?1$/i.test(only[0].getName())) { sh = only[0]; sh.setName(name); }
+    else sh = ss.insertSheet(name);
     fresh = true;
   }
-  var width = Math.max(sh.getLastColumn(), 1);
-  var heads = sh.getRange(1, 1, 1, width).getValues()[0].map(function (v) { return String(v).trim(); });
-  var col = {};
-  heads.forEach(function (hd, i) { if (hd && !col[hd]) col[hd] = i + 1; });
-  var last = heads.reduce(function (m, hd, i) { return hd ? i + 1 : m; }, 0);
-  spec.cols.forEach(function (name) {
-    if (col[name]) return;
+  var col = clefworkHeads_(sh);
+  var last = 0;
+  Object.keys(col).forEach(function (k) { last = Math.max(last, col[k]); });
+  spec.cols.forEach(function (c) {
+    if (col[c]) return;
     last++;
-    sh.getRange(1, last).setValue(name);
-    col[name] = last;
-    if (spec.widths && spec.widths[name]) sh.setColumnWidth(last, spec.widths[name]);
+    sh.getRange(1, last).setValue(c);
+    col[c] = last;
+    if (spec.widths && spec.widths[c]) sh.setColumnWidth(last, spec.widths[c]);
   });
   if (fresh) {
     sh.setFrozenRows(1);
@@ -204,24 +364,73 @@ function clefworkTab_(k) {
   }
   return { sheet: sh, col: col };
 }
-
+function clefworkHeads_(sh) {
+  var width = Math.max(sh.getLastColumn(), 1);
+  var col = {};
+  sh.getRange(1, 1, 1, width).getValues()[0].forEach(function (v, i) { var hd = String(v).trim(); if (hd && !col[hd]) col[hd] = i + 1; });
+  return col;
+}
+// Every row below the headings, as {heading: value}.
+function clefworkRows_(t) {
+  var sh = t.sheet, n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  var width = sh.getLastColumn();
+  var names = {};
+  Object.keys(t.col).forEach(function (k) { names[t.col[k] - 1] = k; });
+  return sh.getRange(2, 1, n, width).getValues().map(function (vals) {
+    var o = {};
+    vals.forEach(function (v, i) { if (names[i]) o[names[i]] = v; });
+    return o;
+  });
+}
+// Add a row of {heading: value} at the end; returns its row number.
+function clefworkAppend_(t, obj) {
+  var sh = t.sheet, r = sh.getLastRow() + 1, width = Math.max(sh.getLastColumn(), 1);
+  var vals = [];
+  for (var i = 0; i < width; i++) vals.push('');
+  Object.keys(obj).forEach(function (k) {
+    if (!t.col[k]) return;
+    var v = obj[k];
+    vals[t.col[k] - 1] = typeof v === 'string' ? clefworkText_(v, 45000) : v;
+  });
+  sh.getRange(r, 1, 1, width).setValues([vals]);
+  return r;
+}
+function clefworkLink_(sh, r, c, text, url) {
+  if (!c || !url) return;
+  var cell = sh.getRange(r, c);
+  try { cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(text).setLinkUrl(url).build()); } catch (e) { cell.setValue(url); }
+}
+// A tab name that is allowed and not taken.
+function clefworkTabName_(ss, want) {
+  var base = String(want).replace(/[\[\]\*\?\/\\:]/g, '-').slice(0, 90).trim() || 'Class';
+  var name = base, n = 2;
+  while (ss.getSheetByName(name)) name = base + ' (' + (n++) + ')';
+  return name;
+}
 function clefworkColumn_(sh, c) {
   var n = sh.getLastRow() - 1;
   if (!c || n < 1) return [];
   return sh.getRange(2, c, n, 1).getValues().map(function (r) { return String(r[0]); });
 }
-
+function clefworkId_() {
+  var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = '';
+  for (var i = 0; i < 10; i++) s += a.charAt(Math.floor(Math.random() * a.length));
+  return s;
+}
+// Plain text from a student or teacher: one line, trimmed, no longer than max.
+function clefworkClean_(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max || 200);
+}
 // Text for a cell: never a formula (a leading = + - @ is written as text).
 function clefworkText_(v, max) {
   var s = String(v == null ? '' : v).slice(0, max || 500);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
-
 function clefworkUrl_(u) {
   var s = String(u || '');
   return /^https:\/\/[^\s]+$/.test(s) && s.length < 45000 ? s : '';
 }
-
 function clefworkJson_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
