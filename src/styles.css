@@ -471,6 +471,15 @@ select.fig-sel { min-width: 0; }
 .grade { display: flex; flex-direction: column; gap: 18px; max-width: 980px; margin: 0 auto; }
 .grade-input .fld + .fld { margin-top: 14px; }
 .grade-results { display: flex; flex-direction: column; gap: 18px; }
+/* Graded results as PDFs: the question cards are drawn off screen, laid out as on the page, to be copied into the PDF. */
+/* Always the light colours, whatever the page's theme: the PDF is printed on white. */
+.pdf-stage, :root[data-theme="dark"] .pdf-stage {
+  position: fixed; left: -12000px; top: 0; width: 600px; pointer-events: none;
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f4f6fa; --ink: #141b2e; --ink-2: #39425a; --muted: #5f6880;
+  --line: #d4dae6; --line-2: #bcc5d6; --accent: #2f3fbf; --accent-soft: #e1e5fb; --on-accent: #ffffff;
+  --good: #137a4b; --good-soft: #dcf2e6; --bad: #bf3139; --bad-soft: #fbe2e4; --warn: #8a5d0c; --warn-soft: #f8edd5;
+  --paper: #ffffff; --staff-ink: #172036; color-scheme: light; background: #fff; color: var(--ink);
+}
 .fine-details { margin-top: 14px; font-size: 13.5px; color: var(--muted); }
 .fine-details summary { cursor: pointer; font-weight: 700; color: var(--ink-2); }
 .fine-details p { max-width: 70ch; }

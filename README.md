@@ -290,6 +290,12 @@ A student's device counts their attempts and stops offering retakes once the lim
 
 Canvas can't receive the grade by itself: that needs an LTI tool running on a server, which this app deliberately doesn't have. The teacher types the score from SpeedGrader. Correct answers stay off shared results pages unless the quiz lets students check answers; on the computer the quiz was built on, the results page marks everything against the saved quiz.
 
+### Graded results as PDFs
+
+Under the reports on the Grade reports tab, in every tool, **Save PDFs for students** makes a PDF of each student's graded results to hand back. Each is a landscape Letter page (more if the quiz is long) in two columns: on the left, each question and what the student answered — their notes on the staff with the right and wrong ones in green and red and the answer shown, and what they typed or chose, with what it should have been; on the right, whether it was right, partly right, wrong or blank, the points it earned and the points deducted, and the right answer. A header gives the student's name, the quiz, the day the report was made, the time taken and the score with the points deducted; with Total points set, each question's points are its share of the total, so the column adds up to the score. Dropped questions, credit given to everyone and the teacher's own marks for block chords and four-part writing show as they do on the tab.
+
+Each file is named for the student (as their report gives it), the quiz and the day the report was made: `Avery Chen - Intervals Quiz 3 - 2026-12-01.pdf` (two reports with the same name are numbered). With several reports, Chrome and Edge ask for a folder and save every PDF in it; Safari and Firefox, and pages inside a frame, download one zip of them all. A single report downloads its PDF. Without the quiz on the computer (or its code pasted), the PDFs give only each question's result and points; analysis quizzes give the answers in words, not the score picture.
+
 ### Printing
 
 The **Print** tab makes a paper copy of the current quiz: a header with the quiz title, teacher, course and date (mm/dd/yyyy, today's by default) and a blank for the student's name, then every question with a blank line beside its number for the point value, the printed example, and room to answer. Staves print at an inch or more — a grand staff 65% taller again, so there is room to write in both clefs — question text at 12pt, margins at 0.75 in (19 mm on A4), on Letter, Legal or A4. Every page carries a footer with the quiz ID and a QR code, captioned “Scan to take this quiz online”, that opens the quiz ready to take on the student page — scanned from paper, or clicked in the preview, the PDF or the Word document. The whole quiz travels in the link, so its code is written compactly (the quiz code in the QR code's alphanumeric mode), and the Print tab suggests a larger size when a long quiz makes a fine code. A quiz link that can't be opened says why, rather than showing the last quiz taken on that device. The preview zooms to fit a whole page, with a slider for a closer look. "Save as PDF" writes the PDF itself — the staves are drawn as line work, so they stay sharp at any size — and "Export Word" writes a .docx with the staves as pictures.
@@ -331,6 +337,10 @@ Set `CLEFWORK_BASE` before building to change the address used in shared links.
 ### Testing pivot chords
 
 `node tests/analysis-pivot.js` checks Analysis pivot-chord boxes: the quiz code carries them (with and without a chord symbol, and with more than one right answer), each answer is marked as its share, and a report brings back the numeral in each key and the chord symbol.
+
+### Testing graded-results PDFs
+
+`node tests/report-pdf.js` checks the file names (student, quiz, report date, with characters no file system takes dropped and repeats numbered), that each question's points add up to the score with or without a total, the result each question is given, and that a long report makes a landscape PDF over numbered pages.
 
 ### Testing total points
 
